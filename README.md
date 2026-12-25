@@ -76,7 +76,7 @@ It reads the page and the first part of each file on it, up to 60, and says what
 - For a kit, Google Chrome 133 or newer, or a Chromium, Edge or Brave of the same age. It is looked for on your PATH and where macOS and Windows install it; `CHROME_PATH` names another one. A check needs none.
 - No API key and no npm dependencies. Making a kit loads nothing from the network and sends nothing; a check loads the page you name and the files on it.
 
-It is tested on Ubuntu 22.04, on Ubuntu 24.04 and on GitHub's ubuntu-latest runner, each with Google Chrome and with Node.js 22 and 24, on every push and before every release, and has run on Ubuntu 26.04 with Google Chrome 155. It is written for macOS and Windows as well, but has not been tried there yet, and neither have Chromium, Edge and Brave.
+It is tested on Ubuntu 22.04, on Ubuntu 24.04 and on GitHub's ubuntu-latest runner, each with Google Chrome and with Node.js 22 and 24, on every push and before every release, and has run on Ubuntu 26.04 with Google Chrome 155. It is written for macOS and Windows as well: 0.1.0 made kits and read pages on macOS 15 and macOS 26 (arm64) and on Windows Server 2025, once each, on 2026-12-25. Chromium, Edge and Brave have not been tried.
 
 ## Use it with your agent
 
