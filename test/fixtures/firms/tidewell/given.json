@@ -1,0 +1,68 @@
+{
+  "language": {
+    "tag": "de",
+    "by": "the words"
+  },
+  "rtl": false,
+  "root": "gezeitenbuch",
+  "brand": "Tidewell",
+  "theme": {
+    "ground": "#0d1b2a",
+    "ink": "#e8f1f2",
+    "soft": "#a2adb2",
+    "line": "#424e5a",
+    "mark": "#ff7a45",
+    "dark": true,
+    "light": "#e8f1f2",
+    "deep": "#0d1b2a",
+    "paper": {
+      "ink": "#0d1b2a",
+      "soft": "#515b66",
+      "line": "#c5c8cc",
+      "mark": "#ff7a45"
+    }
+  },
+  "embargo": {
+    "utc": 1804057200000,
+    "iso": "2027-03-03T07:00:00.000Z",
+    "date": "2027-03-03",
+    "time": "08:00",
+    "zone": "Europe/Berlin",
+    "place": "Berlin",
+    "line": "Sperrfrist: Mittwoch, 3. März 2027, 08:00 Uhr in Berlin (07:00 UTC)",
+    "opens": "ab 3. März 2027, 08:00 Uhr in Berlin",
+    "twice": false,
+    "over": false,
+    "prefix": "embargoed-until-2027-03-03-"
+  },
+  "page": "",
+  "paper": "a4",
+  "asOf": "2027-02-01",
+  "sides": {
+    "1": [
+      828,
+      1792
+    ],
+    "2": [
+      828,
+      1792
+    ],
+    "3": [
+      828,
+      1792
+    ],
+    "4": [
+      828,
+      1792
+    ],
+    "5": [
+      828,
+      1792
+    ],
+    "6": [
+      828,
+      1792
+    ]
+  },
+  "logo": null
+}

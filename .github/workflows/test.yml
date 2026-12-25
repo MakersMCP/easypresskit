@@ -1,0 +1,50 @@
+name: test
+
+# Every push to a branch, and no tag: a release has publish.yml run the same
+# tests, and the run of its tag here was a second copy of them.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  test:
+    # Ubuntu 22.04, as the hosted service runs it, Ubuntu 24.04, and
+    # ubuntu-latest, the newest Ubuntu GitHub runs, each with Node.js 22,
+    # the lowest the kit takes, and Node.js 24. Each comes with Google
+    # Chrome.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    # GitHub's own limit would let one that hangs go on for six hours. Once
+    # there are runs of theirs: twice the longest, and never under 30.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      # Ubuntu 24.04 and later block the user namespaces Chrome's sandbox
+      # needs; 22.04 has no such setting.
+      - name: Let Chrome start
+        run: if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0; fi
+      - run: npm test
+
+  # A machine with no browser: the tests that start one are skipped there, as
+  # the job tells them, and every other has to pass. One that starts a browser
+  # and does not ask for it before it runs shows in no job above. As root.
+  no-chrome:
+    runs-on: ubuntu-latest
+    container: ubuntu:22.04
+    timeout-minutes: 30
+    env:
+      EASYPRESSKIT_TESTS_WITHOUT_CHROME: a container with no browser
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: npm test

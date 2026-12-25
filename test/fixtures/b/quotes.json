@@ -1,0 +1,19 @@
+[
+ {"text":"> The first thing we drew was the screw.\n> Marit de Wolde, founder","reads":["quote: The first thing we drew was the screw. | Marit de Wolde, founder"],"faults":[]},
+ {"text":"> The first thing we drew was the screw.\n> - Marit de Wolde, founder","reads":["quote: The first thing we drew was the screw. | Marit de Wolde, founder"],"faults":[]},
+ {"text":"> The first thing we drew was the screw.\n\nMarit de Wolde, founder","reads":["quote: The first thing we drew was the screw. | Marit de Wolde, founder"],"faults":[]},
+ {"text":"> The first thing we drew was the screw.\n\n**Marit de Wolde**, founder","reads":["quote: The first thing we drew was the screw. | Marit de Wolde, founder"],"faults":[]},
+ {"text":"> Finally a light you can repair\n> Wheel Weekly","reads":["quote: Finally a light you can repair | Wheel Weekly"],"faults":[]},
+ {"text":"> \"Finally a light you can repair\"\n> Wheel Weekly, 4 March 2027","reads":["quote: Finally a light you can repair | Wheel Weekly, 4 March 2027"],"faults":[]},
+ {"text":"> Finally a light you can repair\n> Joost Hak, Utrecht","reads":["quote: Finally a light you can repair | Joost Hak, Utrecht"],"faults":[]},
+ {"text":"> I love it.\n> I have thrown out the other three","reads":["quote: I love it. | I have thrown out the other three"],"faults":[]},
+ {"text":"> I love it.\n> I would buy it again","reads":["quote: I love it. | I would buy it again"],"faults":[]},
+ {"text":"> \"The first thing we drew was the screw,\" says Marit de Wolde, founder.","reads":["quote: The first thing we drew was the screw | Marit de Wolde, founder"],"faults":[]},
+ {"text":"> The first thing we drew was the screw. (Marit de Wolde)","reads":["quote: The first thing we drew was the screw. | Marit de Wolde"],"faults":[]},
+ {"text":"> The first thing we drew was the screw. Marit de Wolde, founder","reads":["quote: The first thing we drew was the screw. | Marit de Wolde, founder"],"faults":[]},
+ {"text":"\"The first thing we drew was the screw.\" Marit de Wolde, founder","reads":["quote: The first thing we drew was the screw. | Marit de Wolde, founder"],"faults":[]},
+ {"text":"- \"The first thing we drew was the screw.\", Marit de Wolde","reads":["quote: The first thing we drew was the screw. | Marit de Wolde"],"faults":[]},
+ {"text":"> The first thing we drew was the screw.\n> Marit de Wolde, founder.","reads":["quote: The first thing we drew was the screw. | Marit de Wolde, founder"],"faults":[]},
+ {"text":"> Wir haben ein Jahr lang aufgeschrieben, was uns genervt hat.\n> Maike Petersen, Geschäftsführerin von tidewell","reads":["quote: Wir haben ein Jahr lang aufgeschrieben, was uns genervt hat. | Maike Petersen, Geschäftsführerin von tidewell"],"faults":[]},
+ {"text":"Marit de Wolde, founder:\n> The first thing we drew was the screw.","reads":["quote: The first thing we drew was the screw. | Marit de Wolde, founder"],"faults":[]}
+]

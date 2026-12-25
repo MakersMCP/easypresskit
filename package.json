@@ -1,0 +1,40 @@
+{
+  "name": "easypresskit",
+  "version": "0.1.0",
+  "description": "Make a press kit out of one text file: a press page to upload with pictures, logos, facts and a contact, a fact sheet, the release as page and PDF, and one ZIP for writers, with the places, serial numbers and hidden layers taken out of the files. Or check a press page that is there.",
+  "license": "MIT",
+  "author": "Emin Budak",
+  "homepage": "https://github.com/MakersMCP/easypresskit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MakersMCP/easypresskit.git"
+  },
+  "bugs": "https://github.com/MakersMCP/easypresskit/issues",
+  "bin": {
+    "easypresskit": "skills/easypresskit/scripts/easypresskit.js"
+  },
+  "main": "skills/easypresskit/scripts/easypresskit.js",
+  "files": [
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  },
+  "keywords": [
+    "press-kit",
+    "press-page",
+    "media-kit",
+    "press-release",
+    "fact-sheet",
+    "marketing",
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "cursor"
+  ]
+}

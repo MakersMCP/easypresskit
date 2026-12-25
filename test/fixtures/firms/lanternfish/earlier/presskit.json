@@ -1,0 +1,388 @@
+{
+  "kit": "easypresskit",
+  "version": "0.1.0",
+  "format": 1,
+  "name": "Lanternfish One",
+  "made": "2027-01-10",
+  "as_of": "2027-01-10",
+  "lang": "en",
+  "settings": {
+    "paper": "a4",
+    "lang": null,
+    "labels": {},
+    "page": "https://lanternfish.example/press",
+    "embargo": null
+  },
+  "given": {
+    "name": "Lanternfish One",
+    "line": "A bicycle light that switches itself on at dusk and is charged by the wheel.",
+    "heads": {
+      "contact": "Press contact",
+      "facts": "Facts",
+      "pictures": "Pictures",
+      "logos": "Logos",
+      "texts": "Texts",
+      "people": "People",
+      "quotes": "Quotes",
+      "coverage": "Coverage",
+      "terms": "Terms",
+      "languages": "Other languages",
+      "film": "Film"
+    },
+    "order": [
+      "contact",
+      "facts",
+      "pictures",
+      "logos",
+      "texts",
+      "people",
+      "quotes",
+      "coverage",
+      "terms",
+      "languages",
+      "film"
+    ],
+    "contacts": [
+      {
+        "name": "Marit de Wolde",
+        "role": "founder",
+        "mail": "press@lanternfish.example",
+        "phone": "+31 30 555 01 99",
+        "when": "Dutch and English"
+      }
+    ],
+    "contactWords": [],
+    "facts": [
+      {
+        "label": "Price",
+        "value": "95 euros"
+      },
+      {
+        "label": "On sale from",
+        "value": "3 March 2027"
+      },
+      {
+        "label": "Battery",
+        "value": "none, it is charged by the wheel"
+      },
+      {
+        "label": "Weight",
+        "value": "92 grams"
+      },
+      {
+        "label": "Made in",
+        "value": "Utrecht"
+      },
+      {
+        "label": "Warranty",
+        "value": "5 years"
+      },
+      {
+        "label": "Founded",
+        "value": "2023"
+      },
+      {
+        "label": "Founder",
+        "value": "Marit de Wolde"
+      },
+      {
+        "label": "Seat",
+        "value": "Utrecht, the Netherlands"
+      }
+    ],
+    "pictures": [
+      {
+        "caption": "Lanternfish One on a handlebar at dusk",
+        "credit": "Photo: Joost Hak",
+        "source": "3b9b406adc22c68c62544c2e340bda729d9b8a9f812ee536b73cf7f1b5f85c6a",
+        "name": "lanternfish-one-on-a-handlebar-at-dusk.jpg"
+      },
+      {
+        "caption": "Jory Pascoe with Lanternfish One in the rain",
+        "credit": "Photo: Joost Hak",
+        "source": "7aa7f69c0a0071af352886d3151a2f86c04e268739f3ab3798c72c3c166d9a40",
+        "name": "lanternfish-one-jory-pascoe-with-lanternfish-one-in.jpg"
+      },
+      {
+        "caption": "The five parts of the light laid out on a bench",
+        "credit": "",
+        "source": "51dcaaf7b164c6216210342dd7370d6bff154554daebf21bb4267d2384f12c3b",
+        "name": "lanternfish-one-the-five-parts-of-the-light.png"
+      }
+    ],
+    "logos": [
+      {
+        "caption": "Logo",
+        "credit": "",
+        "source": "a3547d522886ef672f1114be66694041cbc432be613f89dcff1a05f00e0441a3",
+        "name": "lanternfish-one-logo-on-light.svg"
+      }
+    ],
+    "texts": [
+      {
+        "title": "Short",
+        "blocks": [
+          {
+            "k": "p",
+            "text": "Lanternfish One is a bicycle light without a battery. It switches itself on at dusk."
+          }
+        ]
+      },
+      {
+        "title": "Long",
+        "blocks": [
+          {
+            "k": "p",
+            "text": "Most lights are taken off the bicycle to be charged, and then forgotten at home. **Lanternfish One** stays where it is."
+          },
+          {
+            "k": "p",
+            "text": "It weighs 92 grams, and three things can be mended by its owner:"
+          },
+          {
+            "k": "ul",
+            "items": [
+              "the lens",
+              "the clamp",
+              "the magnet at the wheel"
+            ]
+          }
+        ]
+      }
+    ],
+    "people": [
+      {
+        "name": "Marit de Wolde",
+        "role": "founder",
+        "blocks": [
+          {
+            "k": "p",
+            "text": "Built bicycles for eleven years before she drew the first light."
+          }
+        ],
+        "portrait": {
+          "caption": "Marit de Wolde at her bench",
+          "credit": "Photo: Joost Hak",
+          "source": "45cbc0a6e56923b2c7937bf8f741b037baeef9c46bf64c36e234c2886138fef6",
+          "name": "lanternfish-one-marit-de-wolde-at-her-bench.jpg"
+        }
+      },
+      {
+        "name": "Joost Hak",
+        "role": "engineer",
+        "blocks": [
+          {
+            "k": "p",
+            "text": "Looks after the magnet and the wheel."
+          }
+        ],
+        "portrait": null
+      },
+      {
+        "name": "Jory Pascoe",
+        "role": "tester",
+        "blocks": [],
+        "portrait": null
+      }
+    ],
+    "quotes": [
+      {
+        "quote": "We wanted a light nobody has to think of.",
+        "by": "Marit de Wolde, founder"
+      }
+    ],
+    "film": {
+      "ref": "https://films.example/lanternfish-one",
+      "link": true,
+      "caption": "Lanternfish One in the rain, 40 seconds",
+      "credit": ""
+    },
+    "coverage": [
+      {
+        "title": "A light that looks after itself",
+        "to": "https://wheelpost.example/lanternfish",
+        "rest": "Wheel Post, 4 February 2027"
+      },
+      {
+        "title": "Lights without batteries",
+        "to": "",
+        "rest": "Radio Tidewell, 11 February 2027"
+      }
+    ],
+    "terms": [
+      {
+        "k": "p",
+        "text": "Pictures and texts may be used free of charge in reports about Lanternfish One, with the credit."
+      }
+    ],
+    "languages": [
+      {
+        "title": "Nederlands",
+        "to": "https://lanternfish.example/nl/pers"
+      }
+    ],
+    "release": {
+      "when": [
+        {
+          "text": "For immediate release"
+        },
+        {
+          "text": "Utrecht, 3 March 2027"
+        }
+      ],
+      "head": "Lanternfish One goes on sale",
+      "sub": "A bicycle light that is charged by the wheel and never taken off",
+      "blocks": [
+        {
+          "k": "p",
+          "text": "From 3 March 2027 Lanternfish sells its first light, Lanternfish One, for 89 euros. It is made in Utrecht and needs no battery."
+        },
+        {
+          "k": "quote",
+          "quote": "We wanted a light nobody has to think of.",
+          "by": "Marit de Wolde, founder"
+        },
+        {
+          "k": "p",
+          "text": "The light switches itself on at dusk. Its warranty is five years, and [its parts](https://lanternfish.example/parts) can be bought one by one."
+        },
+        {
+          "k": "h",
+          "text": "About Lanternfish"
+        },
+        {
+          "k": "p",
+          "text": "Lanternfish was founded in 2023 by Marit de Wolde."
+        }
+      ]
+    }
+  },
+  "facts": [],
+  "files": [
+    {
+      "name": "press/pictures/lanternfish-one-on-a-handlebar-at-dusk.jpg",
+      "bytes": 5700,
+      "sha256": "b67cfb71c5ed0ad48c712537991f7b938e68d0bb4a140d414b2c637fc2cdc742",
+      "source": "3b9b406adc22c68c62544c2e340bda729d9b8a9f812ee536b73cf7f1b5f85c6a",
+      "width": 2700,
+      "height": 1600,
+      "alt": "Lanternfish One on a handlebar at dusk",
+      "credit": "Photo: Joost Hak"
+    },
+    {
+      "name": "press/pictures/web/lanternfish-one-on-a-handlebar-at-dusk-800.webp",
+      "bytes": 6600,
+      "sha256": "c83ec77d7b6d03ec04068935a89cd5aaf1b7c409c8681fbf89c51bbb9ae4b539",
+      "width": 800,
+      "height": 474,
+      "of": "lanternfish-one-on-a-handlebar-at-dusk.jpg"
+    },
+    {
+      "name": "press/pictures/lanternfish-one-jory-pascoe-with-lanternfish-one-in.jpg",
+      "bytes": 7000,
+      "sha256": "52ba7a90facee5b770d357e4a83f54b718bb14e006fcdd1f44e40024ab58f3b7",
+      "source": "7aa7f69c0a0071af352886d3151a2f86c04e268739f3ab3798c72c3c166d9a40",
+      "width": 1200,
+      "height": 1600,
+      "alt": "Jory Pascoe with Lanternfish One in the rain",
+      "credit": "Photo: Joost Hak"
+    },
+    {
+      "name": "press/pictures/web/lanternfish-one-jory-pascoe-with-lanternfish-one-in-800.webp",
+      "bytes": 7900,
+      "sha256": "5e6d2541f9094bd1dce0b7e63f0b848539245ecebc69e4893920ae21564fc347",
+      "width": 800,
+      "height": 1067,
+      "of": "lanternfish-one-jory-pascoe-with-lanternfish-one-in.jpg"
+    },
+    {
+      "name": "press/pictures/lanternfish-one-the-five-parts-of-the-light.png",
+      "bytes": 6200,
+      "sha256": "a5400fa5cdb3bf99a2b61846bb294febd7425a63cd798395b9ab79ab668d06d0",
+      "source": "51dcaaf7b164c6216210342dd7370d6bff154554daebf21bb4267d2384f12c3b",
+      "width": 1500,
+      "height": 1000,
+      "alt": "The five parts of the light laid out on a bench",
+      "credit": ""
+    },
+    {
+      "name": "press/pictures/web/lanternfish-one-the-five-parts-of-the-light-800.webp",
+      "bytes": 7100,
+      "sha256": "e79723fbe20a4553780d519e9374b97beae90310ad4dc7566599b8a1019b916b",
+      "width": 800,
+      "height": 533,
+      "of": "lanternfish-one-the-five-parts-of-the-light.png"
+    },
+    {
+      "name": "press/logos/lanternfish-one-logo-on-light.svg",
+      "bytes": 4500,
+      "sha256": "27a634a8c6278320f6e2c73b7fcbafce8ce2ac3e42e49d3988e50d3df41d487a",
+      "source": "a3547d522886ef672f1114be66694041cbc432be613f89dcff1a05f00e0441a3",
+      "width": 160,
+      "height": 40,
+      "alt": "Lanternfish One"
+    },
+    {
+      "name": "press/pictures/lanternfish-one-marit-de-wolde-at-her-bench.jpg",
+      "bytes": 6200,
+      "sha256": "9af29dc72a47e53d07c372d88a300865ebd47297806af29116e573aa00d26dc4",
+      "source": "45cbc0a6e56923b2c7937bf8f741b037baeef9c46bf64c36e234c2886138fef6",
+      "width": 1200,
+      "height": 1500,
+      "alt": "Marit de Wolde at her bench",
+      "credit": "Photo: Joost Hak"
+    },
+    {
+      "name": "press/lanternfish-one-fact-sheet.pdf",
+      "bytes": 3600,
+      "sha256": "3235836270bf8c7494f19f58f1659886d37a8eca2a651b4864583c531b18ae7c"
+    },
+    {
+      "name": "press/lanternfish-one-press-release.html",
+      "bytes": 4000,
+      "sha256": "da21a8a5a06b41ae80129982d250703e3fbedf04bdcb7406b5fc242b230d4994"
+    },
+    {
+      "name": "press/lanternfish-one-press-release.pdf",
+      "bytes": 3900,
+      "sha256": "c882dd739730cfb6b783f66536e53041b469f3efc3af9ba10bda78b11ec1fc53"
+    },
+    {
+      "name": "press/lanternfish-one-press-kit.zip",
+      "bytes": 3500,
+      "sha256": "75494c77a15443dbdbfaa28bffbcc56dfe8641cc5528ac5d4c6524450753211d"
+    },
+    {
+      "name": "press/index.html",
+      "bytes": 1600,
+      "sha256": "b1ec481b034ab785609570c887b551ff74c992c23eacd3c021acab1a5688099d"
+    },
+    {
+      "name": "press/press.css",
+      "bytes": 1500,
+      "sha256": "aac9afbcb11e343b93fbef38f60173ce93153d5aefe182796b696a4f1310c240"
+    },
+    {
+      "name": "PRESSKIT.md",
+      "bytes": 1100,
+      "sha256": "c75e04f767aeaf371d02b806bb2bc6e3dfb4777ab579a1341df73c59925a9877"
+    },
+    {
+      "name": "page.jpg",
+      "bytes": 800,
+      "sha256": "7427c4ae6afa357dcdfcc034b0c3eedb0898d2efb51124661060292d4fda05c8"
+    },
+    {
+      "name": "prints.jpg",
+      "bytes": 1000,
+      "sha256": "3322f9368eefcc1e0561a14bfbe6d5916a637819c01027956324be253af6b03d"
+    }
+  ],
+  "fonts": [],
+  "gaps": [],
+  "ask": [],
+  "days": [],
+  "taken_out": [],
+  "changes": [],
+  "notes": []
+}

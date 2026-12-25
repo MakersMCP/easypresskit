@@ -1,0 +1,13 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "easypresskit",
+  "description": "Make a press kit out of one text file: a press page to upload with pictures, logos, facts and a contact, a fact sheet, the release as page and PDF, and one ZIP for writers, with the places, serial numbers and hidden layers taken out of the files. Or check a press page that is there.",
+  "folders": [
+    "skills/easypresskit"
+  ],
+  "rules": [
+    "Write the parameters as one JSON object into a new file and run the kit with --params-once and that file's path alone.",
+    "easypresskit writes no fact of its own: write press.md with the user, and leave out what nobody knows.",
+    "A check stands alone: give check and out, and nothing of what makes a kit."
+  ]
+}

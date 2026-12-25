@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "url": "https://lanternfish.example/",
+  "name": "Lanternfish",
+  "generator": "easybrandkit",
+  "colors": [
+    { "hex": "#0b5d4b", "role": "button" },
+    { "hex": "#16211e", "role": "heading" },
+    { "hex": "#fbf7ef", "role": "surface" }
+  ],
+  "fonts": { "heading": "Marlin Sans", "body": "Inter" },
+  "logos": [{ "file": "logo-01.png", "svg": "logo-01.svg", "where": "header", "onPicture": false, "width": 640, "height": 160, "alt": "Lanternfish" }]
+}

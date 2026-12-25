@@ -1,0 +1,51 @@
+{
+  "language": {
+    "tag": "en",
+    "by": "the words"
+  },
+  "rtl": false,
+  "root": "lanternfish-one",
+  "brand": "Lanternfish",
+  "theme": {
+    "ground": "#fbf7ef",
+    "ink": "#16211e",
+    "soft": "#5f6561",
+    "line": "#c4c4bd",
+    "mark": "#0b5d4b",
+    "dark": false,
+    "light": "#fbf7ef",
+    "deep": "#16211e",
+    "paper": {
+      "ink": "#16211e",
+      "soft": "#575f5d",
+      "line": "#c7cac9",
+      "mark": "#0b5d4b"
+    }
+  },
+  "embargo": null,
+  "page": "https://lanternfish.example/press",
+  "paper": "a4",
+  "asOf": "2027-02-01",
+  "sides": {
+    "handlebar.jpg": [
+      2700,
+      1600
+    ],
+    "rain.jpg": [
+      1200,
+      1600
+    ],
+    "parts.png": [
+      1500,
+      1000
+    ],
+    "marit.jpg": [
+      1200,
+      1500
+    ]
+  },
+  "logo": [
+    160,
+    40
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "easypresskit",
+  "version": "0.1.0",
+  "description": "Make a press kit out of one text file: a press page to upload with pictures, logos, facts and a contact, a fact sheet, the release as page and PDF, and one ZIP for writers, with the places, serial numbers and hidden layers taken out of the files. Or check a press page that is there.",
+  "author": {
+    "name": "Emin Budak",
+    "url": "https://eminbudak.com"
+  },
+  "homepage": "https://github.com/MakersMCP/easypresskit",
+  "repository": "https://github.com/MakersMCP/easypresskit",
+  "license": "MIT",
+  "keywords": [
+    "press-kit",
+    "press-page",
+    "media-kit",
+    "press-release",
+    "fact-sheet",
+    "marketing"
+  ]
+}

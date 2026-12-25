@@ -1,0 +1,254 @@
+{
+  "name": "Lanternfish One",
+  "nameAt": 1,
+  "line": "A bicycle light that switches itself on at dusk and is charged by the wheel.",
+  "lineAt": 3,
+  "heads": {
+    "contact": "Press contact",
+    "facts": "Facts",
+    "pictures": "Pictures",
+    "logos": "Logos",
+    "texts": "Texts",
+    "people": "People",
+    "quotes": "Quotes",
+    "coverage": "Coverage",
+    "terms": "Terms",
+    "languages": "Other languages",
+    "film": "Film"
+  },
+  "order": [
+    "contact",
+    "facts",
+    "pictures",
+    "logos",
+    "texts",
+    "people",
+    "quotes",
+    "coverage",
+    "terms",
+    "languages",
+    "film"
+  ],
+  "contacts": [
+    {
+      "name": "Marit de Wolde",
+      "role": "founder",
+      "mail": "press@lanternfish.example",
+      "phone": "+31 30 123 45 67",
+      "tel": "+31301234567",
+      "when": "Dutch and English",
+      "at": 7
+    }
+  ],
+  "contactWords": [],
+  "facts": [
+    {
+      "label": "Price",
+      "value": "89 euros",
+      "at": 11
+    },
+    {
+      "label": "On sale from",
+      "value": "3 March 2027",
+      "at": 12
+    },
+    {
+      "label": "Battery",
+      "value": "none, it is charged by the wheel",
+      "at": 13
+    },
+    {
+      "label": "Weight",
+      "value": "92 grams",
+      "at": 14
+    },
+    {
+      "label": "Made in",
+      "value": "Utrecht",
+      "at": 15
+    },
+    {
+      "label": "Warranty",
+      "value": "5 years",
+      "at": 16
+    },
+    {
+      "label": "Founded",
+      "value": "2023",
+      "at": 17
+    },
+    {
+      "label": "Founder",
+      "value": "Marit de Wolde",
+      "at": 18
+    },
+    {
+      "label": "Seat",
+      "value": "Utrecht, the Netherlands",
+      "at": 19
+    }
+  ],
+  "pictures": [
+    {
+      "ref": "handlebar.jpg",
+      "caption": "Lanternfish One on a handlebar at dusk",
+      "credit": "Photo: Joost Hak",
+      "at": 23
+    },
+    {
+      "ref": "rain.jpg",
+      "caption": "Lanternfish One in the rain, the road wet behind it",
+      "credit": "Photo: Joost Hak",
+      "at": 24
+    },
+    {
+      "ref": "parts.png",
+      "caption": "The five parts of the light laid out on a bench",
+      "credit": "",
+      "at": 25
+    }
+  ],
+  "logos": [
+    {
+      "ref": "logo.svg",
+      "caption": "Logo",
+      "credit": "",
+      "at": 29
+    }
+  ],
+  "texts": [
+    {
+      "title": "Short",
+      "blocks": [
+        {
+          "k": "p",
+          "text": "Lanternfish One is a bicycle light without a battery. It switches itself on at dusk.",
+          "at": 35
+        }
+      ],
+      "words": "Lanternfish One is a bicycle light without a battery. It switches itself on at dusk.",
+      "at": 33
+    },
+    {
+      "title": "Long",
+      "blocks": [
+        {
+          "k": "p",
+          "text": "Most lights are taken off the bicycle to be charged, and then forgotten at home. **Lanternfish One** stays where it is.",
+          "at": 39
+        },
+        {
+          "k": "p",
+          "text": "It weighs 92 grams, and three things can be mended by its owner:",
+          "at": 41
+        },
+        {
+          "k": "ul",
+          "items": [
+            "the lens",
+            "the clamp",
+            "the magnet at the wheel"
+          ],
+          "ats": [
+            43,
+            44,
+            45
+          ],
+          "at": 43
+        }
+      ],
+      "words": "Most lights are taken off the bicycle to be charged, and then forgotten at home. Lanternfish One stays where it is.\nIt weighs 92 grams, and three things can be mended by its owner:\nthe lens\nthe clamp\nthe magnet at the wheel",
+      "at": 37
+    }
+  ],
+  "people": [
+    {
+      "name": "Marit de Wolde",
+      "role": "founder",
+      "blocks": [
+        {
+          "k": "p",
+          "text": "Built bicycles for eleven years before she drew the first light.",
+          "at": 53
+        }
+      ],
+      "portrait": {
+        "ref": "marit.jpg",
+        "caption": "Marit de Wolde at her bench",
+        "credit": "Photo: Joost Hak",
+        "at": 51
+      },
+      "at": 49
+    },
+    {
+      "name": "Joost Hak",
+      "role": "engineer",
+      "blocks": [
+        {
+          "k": "p",
+          "text": "Looks after the magnet and the wheel.",
+          "at": 57
+        }
+      ],
+      "portrait": null,
+      "at": 55
+    }
+  ],
+  "quotes": [
+    {
+      "quote": "We wanted a light nobody has to think of.",
+      "by": "Marit de Wolde, founder",
+      "at": 61
+    }
+  ],
+  "film": {
+    "ref": "https://films.example/lanternfish-one",
+    "link": true,
+    "caption": "Lanternfish One in the rain, 40 seconds",
+    "credit": "",
+    "at": 79
+  },
+  "coverage": [
+    {
+      "title": "A light that looks after itself",
+      "to": "https://wheelpost.example/lanternfish",
+      "rest": "Wheel Post, 4 February 2027",
+      "at": 66
+    },
+    {
+      "title": "Lights without batteries",
+      "to": "",
+      "rest": "Radio Tidewell, 11 February 2027",
+      "at": 67
+    }
+  ],
+  "terms": [
+    {
+      "k": "p",
+      "text": "Pictures and texts may be used free of charge in reports about Lanternfish One, with the credit.",
+      "at": 71
+    }
+  ],
+  "languages": [
+    {
+      "title": "Nederlands",
+      "to": "https://lanternfish.example/nl/pers",
+      "at": 75
+    }
+  ],
+  "words": "A bicycle light that switches itself on at dusk and is charged by the wheel.\nPrice\n89 euros\nOn sale from\n3 March 2027\nBattery\nnone, it is charged by the wheel\nWeight\n92 grams\nMade in\nUtrecht\nWarranty\n5 years\nFounded\n2023\nFounder\nMarit de Wolde\nSeat\nUtrecht, the Netherlands\nLanternfish One on a handlebar at dusk\nLanternfish One in the rain, the road wet behind it\nThe five parts of the light laid out on a bench\nLanternfish One is a bicycle light without a battery. It switches itself on at dusk.\nMost lights are taken off the bicycle to be charged, and then forgotten at home. Lanternfish One stays where it is.\nIt weighs 92 grams, and three things can be mended by its owner:\nthe lens\nthe clamp\nthe magnet at the wheel",
+  "headings": [
+    "Press contact",
+    "Facts",
+    "Pictures",
+    "Logos",
+    "Texts",
+    "People",
+    "Quotes",
+    "Coverage",
+    "Terms",
+    "Other languages",
+    "Film"
+  ],
+  "aside": []
+}

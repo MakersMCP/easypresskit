@@ -1,0 +1,46 @@
+{
+  "when": [
+    {
+      "text": "For immediate release",
+      "at": 1
+    },
+    {
+      "text": "Utrecht, 3 March 2027",
+      "at": 2
+    }
+  ],
+  "head": "Lanternfish One goes on sale",
+  "headAt": 4,
+  "sub": "A bicycle light that is charged by the wheel and never taken off",
+  "blocks": [
+    {
+      "k": "p",
+      "text": "From 3 March 2027 Lanternfish sells its first light, Lanternfish One, for 89 euros. It is made in Utrecht and needs no battery.",
+      "at": 8
+    },
+    {
+      "k": "quote",
+      "quote": "We wanted a light nobody has to think of.",
+      "by": "Marit de Wolde, founder",
+      "at": 10
+    },
+    {
+      "k": "p",
+      "text": "The light switches itself on at dusk. Its warranty is five years, and [its parts](https://lanternfish.example/parts) can be bought one by one.",
+      "at": 13
+    },
+    {
+      "k": "h",
+      "text": "About Lanternfish",
+      "at": 15
+    },
+    {
+      "k": "p",
+      "text": "Lanternfish was founded in 2023 by Marit de Wolde.",
+      "at": 17
+    }
+  ],
+  "text": "For immediate release\nUtrecht, 3 March 2027\nLanternfish One goes on sale\nA bicycle light that is charged by the wheel and never taken off\nFrom 3 March 2027 Lanternfish sells its first light, Lanternfish One, for 89 euros. It is made in Utrecht and needs no battery.\nWe wanted a light nobody has to think of.\nMarit de Wolde, founder\nThe light switches itself on at dusk. Its warranty is five years, and its parts can be bought one by one.\nAbout Lanternfish\nLanternfish was founded in 2023 by Marit de Wolde.",
+  "count": 93,
+  "aside": []
+}

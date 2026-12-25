@@ -1,0 +1,40 @@
+{
+  "name": "Fernmoor",
+  "nameAt": 1,
+  "line": "A walking map of four moors that can be read in the rain.",
+  "lineAt": 3,
+  "heads": {
+    "facts": "Facts"
+  },
+  "order": [
+    "facts"
+  ],
+  "contacts": [],
+  "contactWords": [],
+  "facts": [
+    {
+      "label": "Price",
+      "value": "12 pounds",
+      "at": 7
+    },
+    {
+      "label": "Scale",
+      "value": "1:25,000",
+      "at": 8
+    }
+  ],
+  "pictures": [],
+  "logos": [],
+  "texts": [],
+  "people": [],
+  "quotes": [],
+  "film": null,
+  "coverage": [],
+  "terms": [],
+  "languages": [],
+  "words": "A walking map of four moors that can be read in the rain.\nPrice\n12 pounds\nScale\n1:25,000",
+  "headings": [
+    "Facts"
+  ],
+  "aside": []
+}

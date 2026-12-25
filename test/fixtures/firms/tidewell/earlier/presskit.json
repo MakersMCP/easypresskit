@@ -1,0 +1,322 @@
+{
+  "kit": "easypresskit",
+  "version": "0.1.0",
+  "format": 1,
+  "name": "Gezeitenbuch",
+  "made": "2027-01-10",
+  "as_of": "2027-01-10",
+  "lang": "de",
+  "settings": {
+    "paper": "a4",
+    "lang": null,
+    "labels": {},
+    "page": null,
+    "embargo": {
+      "given": "2027-03-03 08:00 Europe/Berlin",
+      "utc": "2027-03-03T07:00:00.000Z"
+    }
+  },
+  "given": {
+    "name": "Gezeitenbuch",
+    "line": "Ein Programm, das Hafenmeistern den Wasserstand der nächsten zehn Tage auf eine Seite schreibt.",
+    "heads": {
+      "contact": "Pressekontakt",
+      "facts": "Fakten",
+      "pictures": "Bilder",
+      "terms": "Nutzung"
+    },
+    "order": [
+      "contact",
+      "facts",
+      "pictures",
+      "texts",
+      "terms"
+    ],
+    "contacts": [
+      {
+        "name": "Femke Harms",
+        "role": "",
+        "mail": "presse@tidewell.example",
+        "phone": "Telefon 0461 555 01 72",
+        "when": ""
+      }
+    ],
+    "contactWords": [],
+    "facts": [
+      {
+        "label": "Preis",
+        "value": "14 € im Monat"
+      },
+      {
+        "label": "Erscheint am",
+        "value": "03.03.2027"
+      },
+      {
+        "label": "Geräte",
+        "value": "iPhone, iPad und Mac"
+      },
+      {
+        "label": "Hersteller",
+        "value": "Tidewell, Flensburg"
+      },
+      {
+        "label": "Gegründet",
+        "value": "2021"
+      },
+      {
+        "label": "Personen",
+        "value": "4"
+      },
+      {
+        "label": "Sprachen",
+        "value": "Deutsch, Dänisch, Englisch"
+      },
+      {
+        "label": "Häfen",
+        "value": "212 in fünf Ländern"
+      }
+    ],
+    "pictures": [
+      {
+        "caption": "Der Wasserstand der nächsten zehn Tage",
+        "credit": "",
+        "source": "91bc1e16170aa575426ac94f1fe93ae30439c5f7d61a08c411b40d0b3c913f9a",
+        "name": "embargoed-until-2027-03-03-gezeitenbuch-der-wasserstand-der-naechsten-zehn-tage.png"
+      },
+      {
+        "caption": "Ein Tag, Stunde für Stunde",
+        "credit": "",
+        "source": "5de43081f6f8713c188c698e8bbab5fd27aa669950be34a9bd07d8fd7bae529a",
+        "name": "embargoed-until-2027-03-03-gezeitenbuch-ein-tag-stunde-fuer-stunde.png"
+      },
+      {
+        "caption": "Die Liegeplätze eines Hafens",
+        "credit": "",
+        "source": "dbe4846e23ba7883effcce4425f9da1568bb5acbc0d87ccb29e75795fcbaa76b",
+        "name": "embargoed-until-2027-03-03-gezeitenbuch-die-liegeplaetze-eines-hafens.png"
+      },
+      {
+        "caption": "Eine Nachricht an alle Boote",
+        "credit": "",
+        "source": "3ad86fab37c85184ac5ba14922c6f448de1d050b2f16fab7357d7803b94ad2a1",
+        "name": "embargoed-until-2027-03-03-gezeitenbuch-eine-nachricht-an-alle-boote.png"
+      },
+      {
+        "caption": "Der Monat auf einem Blatt",
+        "credit": "",
+        "source": "1c306def4f27fa73d9f615895f723d9103423ab481b5e10c05e5f9c826125b10",
+        "name": "embargoed-until-2027-03-03-gezeitenbuch-der-monat-auf-einem-blatt.png"
+      },
+      {
+        "caption": "Die Einstellungen eines Hafens",
+        "credit": "",
+        "source": "21779fe9b1bf5aba94d4cb6a985b7dbd03a0e2ba41de717210890d567f59e92d",
+        "name": "embargoed-until-2027-03-03-gezeitenbuch-die-einstellungen-eines-hafens.png"
+      }
+    ],
+    "logos": [],
+    "texts": [
+      {
+        "title": "Kurz",
+        "blocks": [
+          {
+            "k": "p",
+            "text": "Gezeitenbuch zeigt Hafenmeistern, wann welches Boot genug Wasser unter dem Kiel hat."
+          }
+        ]
+      }
+    ],
+    "people": [],
+    "quotes": [],
+    "film": null,
+    "coverage": [],
+    "terms": [
+      {
+        "k": "ul",
+        "items": [
+          "Bilder: frei für Berichte über Gezeitenbuch",
+          "Name und Logo: unverändert"
+        ]
+      }
+    ],
+    "languages": [],
+    "release": {
+      "when": [],
+      "head": "Gezeitenbuch schreibt den Wasserstand auf eine Seite",
+      "sub": "",
+      "blocks": [
+        {
+          "k": "p",
+          "text": "Ab dem 03.03.2027 gibt es Gezeitenbuch für iPhone, iPad und Mac, für 14 € im Monat."
+        },
+        {
+          "k": "p",
+          "text": "„Ein Hafenmeister hat keine Zeit für Tabellen“, sagt Femke Harms, die Tidewell 2021 gegründet hat."
+        }
+      ]
+    }
+  },
+  "facts": [],
+  "files": [
+    {
+      "name": "embargoed/pictures/embargoed-until-2027-03-03-gezeitenbuch-der-wasserstand-der-naechsten-zehn-tage.png",
+      "bytes": 10200,
+      "sha256": "8269f87a305c943fa476b2a394d38ee93be7787f39bfcaddc8e442c0240bc42b",
+      "source": "91bc1e16170aa575426ac94f1fe93ae30439c5f7d61a08c411b40d0b3c913f9a",
+      "width": 828,
+      "height": 1792,
+      "alt": "Der Wasserstand der nächsten zehn Tage",
+      "credit": ""
+    },
+    {
+      "name": "embargoed/pictures/web/embargoed-until-2027-03-03-gezeitenbuch-der-wasserstand-der-naechsten-zehn-tage-800.webp",
+      "bytes": 11100,
+      "sha256": "7e0ede56a6af762329062e35625d958a979d24ff3b9fb416425d8268ed6a330d",
+      "width": 800,
+      "height": 1731,
+      "of": "embargoed-until-2027-03-03-gezeitenbuch-der-wasserstand-der-naechsten-zehn-tage.png"
+    },
+    {
+      "name": "embargoed/pictures/embargoed-until-2027-03-03-gezeitenbuch-ein-tag-stunde-fuer-stunde.png",
+      "bytes": 8900,
+      "sha256": "283da765def66846b60d322bf94dea844fd69f6f052ea92d54e23cc10c50e794",
+      "source": "5de43081f6f8713c188c698e8bbab5fd27aa669950be34a9bd07d8fd7bae529a",
+      "width": 828,
+      "height": 1792,
+      "alt": "Ein Tag, Stunde für Stunde",
+      "credit": ""
+    },
+    {
+      "name": "embargoed/pictures/web/embargoed-until-2027-03-03-gezeitenbuch-ein-tag-stunde-fuer-stunde-800.webp",
+      "bytes": 9800,
+      "sha256": "cc52ae8dc8fab6a95c843334bbd3c9b000813182cb90e11fc65620ecb883a48a",
+      "width": 800,
+      "height": 1731,
+      "of": "embargoed-until-2027-03-03-gezeitenbuch-ein-tag-stunde-fuer-stunde.png"
+    },
+    {
+      "name": "embargoed/pictures/embargoed-until-2027-03-03-gezeitenbuch-die-liegeplaetze-eines-hafens.png",
+      "bytes": 9200,
+      "sha256": "17c95414eb56e1c1abe080014a51c9cd5d63a577b6eace7de97ea553f60d60c7",
+      "source": "dbe4846e23ba7883effcce4425f9da1568bb5acbc0d87ccb29e75795fcbaa76b",
+      "width": 828,
+      "height": 1792,
+      "alt": "Die Liegeplätze eines Hafens",
+      "credit": ""
+    },
+    {
+      "name": "embargoed/pictures/web/embargoed-until-2027-03-03-gezeitenbuch-die-liegeplaetze-eines-hafens-800.webp",
+      "bytes": 10100,
+      "sha256": "87db903614e85e80ced93c5f8c14be0ce08778f0d60247837b9bf46d27ca3066",
+      "width": 800,
+      "height": 1731,
+      "of": "embargoed-until-2027-03-03-gezeitenbuch-die-liegeplaetze-eines-hafens.png"
+    },
+    {
+      "name": "embargoed/pictures/embargoed-until-2027-03-03-gezeitenbuch-eine-nachricht-an-alle-boote.png",
+      "bytes": 9100,
+      "sha256": "348ce2441edc70fbf8b1f6207cb6b71355d8c1639a6c06cd7c4cb19636aab3de",
+      "source": "3ad86fab37c85184ac5ba14922c6f448de1d050b2f16fab7357d7803b94ad2a1",
+      "width": 828,
+      "height": 1792,
+      "alt": "Eine Nachricht an alle Boote",
+      "credit": ""
+    },
+    {
+      "name": "embargoed/pictures/web/embargoed-until-2027-03-03-gezeitenbuch-eine-nachricht-an-alle-boote-800.webp",
+      "bytes": 10000,
+      "sha256": "45d880c5bc7da3176b807ca1f5ae193f8e65c8ae34aa3305f5fb230568bd9189",
+      "width": 800,
+      "height": 1731,
+      "of": "embargoed-until-2027-03-03-gezeitenbuch-eine-nachricht-an-alle-boote.png"
+    },
+    {
+      "name": "embargoed/pictures/embargoed-until-2027-03-03-gezeitenbuch-der-monat-auf-einem-blatt.png",
+      "bytes": 8800,
+      "sha256": "b49740c24c27ddb2809eb36f86a6c25e151df6bb04ec75300332c37e299e1d9d",
+      "source": "1c306def4f27fa73d9f615895f723d9103423ab481b5e10c05e5f9c826125b10",
+      "width": 828,
+      "height": 1792,
+      "alt": "Der Monat auf einem Blatt",
+      "credit": ""
+    },
+    {
+      "name": "embargoed/pictures/web/embargoed-until-2027-03-03-gezeitenbuch-der-monat-auf-einem-blatt-800.webp",
+      "bytes": 9700,
+      "sha256": "b86c453642df74362f363c71ac498a6e2c7b24e6d72d6d91a7ef7c0de32d162a",
+      "width": 800,
+      "height": 1731,
+      "of": "embargoed-until-2027-03-03-gezeitenbuch-der-monat-auf-einem-blatt.png"
+    },
+    {
+      "name": "embargoed/pictures/embargoed-until-2027-03-03-gezeitenbuch-die-einstellungen-eines-hafens.png",
+      "bytes": 9300,
+      "sha256": "db088812ea969d3843fa1fa11b85441525957320da08a84effe147e8ceedad03",
+      "source": "21779fe9b1bf5aba94d4cb6a985b7dbd03a0e2ba41de717210890d567f59e92d",
+      "width": 828,
+      "height": 1792,
+      "alt": "Die Einstellungen eines Hafens",
+      "credit": ""
+    },
+    {
+      "name": "embargoed/pictures/web/embargoed-until-2027-03-03-gezeitenbuch-die-einstellungen-eines-hafens-800.webp",
+      "bytes": 10200,
+      "sha256": "d4e2b6d5cb98cbe833c04d9ba52a24a65025122f639e9c767f8ad80a4664e637",
+      "width": 800,
+      "height": 1731,
+      "of": "embargoed-until-2027-03-03-gezeitenbuch-die-einstellungen-eines-hafens.png"
+    },
+    {
+      "name": "embargoed/embargoed-until-2027-03-03-gezeitenbuch-fact-sheet.pdf",
+      "bytes": 6400,
+      "sha256": "d306fe88e775636ca67d42152a6ad5310b2b815a113c5c116e1438a04514479a"
+    },
+    {
+      "name": "embargoed/embargoed-until-2027-03-03-gezeitenbuch-press-release.html",
+      "bytes": 6800,
+      "sha256": "c8583235f7e4478412700173cf02130cd856ed5a1aee1a06a81d050ac3a06f55"
+    },
+    {
+      "name": "embargoed/embargoed-until-2027-03-03-gezeitenbuch-press-release.pdf",
+      "bytes": 6700,
+      "sha256": "b158bcff79f6e35408046590a78dcd5cd46aac3f4a0b17f124f427e7537c8c2b"
+    },
+    {
+      "name": "embargoed/embargoed-until-2027-03-03-gezeitenbuch-press-kit.zip",
+      "bytes": 6300,
+      "sha256": "47102fb74cd97b5f5f9239bb16629be12db45a08bf0e5ece2583260d3c00cd99"
+    },
+    {
+      "name": "embargoed/index.html",
+      "bytes": 2000,
+      "sha256": "e91a45402fdaccfcb71d82f3e1fe3dc38c02519fd8bd81b92f8e236411d4052a"
+    },
+    {
+      "name": "embargoed/press.css",
+      "bytes": 1900,
+      "sha256": "de762b086eae3bd87db23b221d3c0ef1c17254440e6c0b72e629ce1784fdc723"
+    },
+    {
+      "name": "PRESSKIT.md",
+      "bytes": 1100,
+      "sha256": "c75e04f767aeaf371d02b806bb2bc6e3dfb4777ab579a1341df73c59925a9877"
+    },
+    {
+      "name": "page.jpg",
+      "bytes": 800,
+      "sha256": "7427c4ae6afa357dcdfcc034b0c3eedb0898d2efb51124661060292d4fda05c8"
+    },
+    {
+      "name": "prints.jpg",
+      "bytes": 1000,
+      "sha256": "3322f9368eefcc1e0561a14bfbe6d5916a637819c01027956324be253af6b03d"
+    }
+  ],
+  "fonts": [],
+  "gaps": [],
+  "ask": [],
+  "days": [],
+  "taken_out": [],
+  "changes": [],
+  "notes": []
+}

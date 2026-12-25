@@ -1,0 +1,36 @@
+{
+  "language": {
+    "tag": "ja",
+    "by": "the words"
+  },
+  "rtl": false,
+  "root": "press",
+  "brand": "",
+  "theme": {
+    "ground": "#ffffff",
+    "ink": "#111111",
+    "soft": "#5d5d5d",
+    "line": "#c6c6c6",
+    "mark": "#111111",
+    "dark": false,
+    "light": "#ffffff",
+    "deep": "#111111",
+    "paper": {
+      "ink": "#111111",
+      "soft": "#545454",
+      "line": "#c6c6c6",
+      "mark": "#111111"
+    }
+  },
+  "embargo": null,
+  "page": "",
+  "paper": "a4",
+  "asOf": "2027-02-01",
+  "sides": {
+    "mado.jpg": [
+      1000,
+      1400
+    ]
+  },
+  "logo": null
+}

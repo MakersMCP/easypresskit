@@ -1,0 +1,18 @@
+# The brand kit for Quarto and Shiny, in the brand.yml format.
+
+meta:
+  name: Lanternfish
+  link: "https://lanternfish.example/"
+
+color:
+  palette:
+    button: "#0b5d4b"
+    heading: "#16211e"
+    surface: "#fbf7ef"
+  foreground: "#16211e"
+  background: "#fbf7ef"
+  primary: "#0b5d4b"
+
+typography:
+  base: Inter
+  headings: Marlin Sans

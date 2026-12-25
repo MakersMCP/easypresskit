@@ -1,0 +1,15 @@
+meta:
+  name: Tidewell
+
+color:
+  palette:
+    sea: "#0d1b2a"
+    foam: "#e8f1f2"
+    buoy: "#ff7a45"
+  foreground: foam
+  background: sea
+  primary: buoy
+
+typography:
+  base: Inter
+  headings: Inter

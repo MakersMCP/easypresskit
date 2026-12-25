@@ -1,0 +1,766 @@
+{
+ "01-founder-eight.md": {
+  "reads": [
+   "Halka | Hand thrown mugs from a two person workshop in Ferrow Bridge, made to be stacked.",
+   "fact: Price | £24 a mug",
+   "picture: IMG_4411.jpg | Four mugs in cream and dark green, stacked two by two on a wooden shelf | ",
+   "picture: IMG_4413.jpg | Two hands pulling up the wall of a mug on the wheel | ",
+   "picture: IMG_4418.jpg | A mug of tea on a window sill, seen from the side | ",
+   "picture: IMG_4420.jpg | Mugs drying on a board before they are fired | ",
+   "picture: IMG_4425.jpg | The open kiln with forty mugs | ",
+   "picture: IMG_4431.jpg | The bottom of a mug with the stamp of the workshop | ",
+   "picture: IMG_4433.jpg | One mug in the hand, for its size | ",
+   "picture: IMG_4440.jpg | Six mugs packed in paper in a box | ",
+   "text : p We started Halka in a garage in 2021 because we could not find a mug that stacks and still feels like a mug. Every one is thrown by hand, glazed in two colours and fired twice. We make about eighty a week and sell them on our own site and in four shops."
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "02-founder-raw.md": {
+  "reads": [
+   " | "
+  ],
+  "faults": [
+   "1: begin with \"# \" and the name, as \"# Lanternfish One\", and one sentence below it"
+  ],
+  "notes": []
+ },
+ "03-names-with-spaces.md": {
+  "reads": [
+   "Kiremit Atölye | Avanos'ta çarkta tabak ve kase yapan küçük bir çömlek atölyesi.",
+   "contact: Zehra Aksoy | kurucu | zehra@kiremit.example | 0384 000 01 42 | 03840000142 | ",
+   "fact: Fiyat | 280 ile 2.400 TL arası",
+   "picture: Ekran Görseli 2026-11-12 saat 14.22.05 (1).jpeg | Çarkın üstünde henüz pişmemiş bir sürahi | Fotoğraf: Deniz",
+   "picture: IMG 3318 [son hali].jpg | Turkuaz sırlı büyük kase | Fotoğraf: Deniz",
+   "picture: IMG%203402.jpg | Tabaklar ahşap masada | Fotoğraf: Deniz"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "04-names-like-html.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact: Marit de Wolde |  | press@lanternfish.example |  |  | ",
+   "fact: Price | 89 euros",
+   "picture: small parts.jpg | Lens, body, battery and clip on a table | Photo: Ada Lind",
+   "picture: video still.jpg | A still from the film: the light in the rain | Photo: Ada Lind",
+   "picture: picture 1.jpg | The light from the front | Photo: Ada Lind"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "05-by-place.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact: Marit de Wolde |  | press@lanternfish.example | +31 30 123 45 67 | +31301234567 | ",
+   "fact: Price | 89 euros",
+   "picture: 1 | On a handlebar at dusk | Photo: Can Yılmaz",
+   "picture: 2 | In the rain | Photo: Can Yılmaz",
+   "logo: 3 | Logo | ",
+   "person: Marit de Wolde | founder | 4 | p She designs the lights."
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "06-free-tool.md": {
+  "reads": [
+   "Tern | A command line tool that renames thousands of photos by the day they were taken.",
+   "contact:  |  | tern@ternkit.example |  |  | ",
+   "fact: Price | free",
+   "fact: License | MIT",
+   "fact: Source code | open",
+   "fact: Runs on | Linux, macOS and Windows",
+   "fact: Needs | Node 22",
+   "fact: First release | 2024-05-17",
+   "fact: Downloads | 1.2 million",
+   "picture: run.png | The terminal after a run over 4,000 photos | ",
+   "text About: p Tern reads the day out of each photo and gives the file a name you can sort. It changes nothing before you say yes."
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "07-two-contacts.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact: Marit de Wolde |  | press@lanternfish.example |  |  | English and Dutch",
+   "contact: Joost Hak |  |  | +31 6 5550 147 | +3165550147 | for radio and television",
+   "fact: Price | 89 euros",
+   "fact: On sale from | 3 March 2027"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "08-mail-form.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact: Marit de Wolde |  | press@lanternfish.example | +31 30 123 45 67 | +31301234567 | ",
+   "fact: Price | 89 euros"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "09-dash-contact.md": {
+  "reads": [
+   "Kaje 2 | Ein Lastenrad mit Stahlrahmen und einer Kiste aus Birke, gebaut in Flensburg.",
+   "contact: Jonte Brodersen |  | jonte@tidewell.example | 0461 555 01 20 | 04615550120 | ",
+   "fact: Preis | 4.890 Euro",
+   "fact: Verkaufsstart | 04.03.2027",
+   "fact: Reichweite | bis zu 70 km"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "10-quote-no-name.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact: Marit de Wolde |  | press@lanternfish.example |  |  | ",
+   "fact: Price | 89 euros",
+   "quote: I have had four lights. This is the first one I could open. | "
+  ],
+  "faults": [
+   "11: the quote in line 11 has no name; ask who said it or leave it out"
+  ],
+  "notes": []
+ },
+ "11-quote-no-stop.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact: Marit de Wolde |  | press@lanternfish.example |  |  | ",
+   "fact: Price | 89 euros",
+   "quote: Finally a light you can repair | Joost Hak, bicycle mechanic in Utrecht",
+   "quote: I have had four lights. | This is the first one I could open"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "12-logos-and-pictures.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact: Marit de Wolde |  | press@lanternfish.example |  |  | ",
+   "fact: Price | 89 euros"
+  ],
+  "faults": [
+   "10: \"## Logos and pictures\" names two parts: put the logos under \"## Logos\" and the pictures under \"## Pictures\""
+  ],
+  "notes": []
+ },
+ "13-game.md": {
+  "reads": [
+   "Moss and Rust | A slow puzzle game about mending machines in a drowned town.",
+   "contact: Ola Berg | developer | ola@mossandrust.example |  |  | ",
+   "fact: Developer | Ola Berg, Bergen, Norway",
+   "fact: Release date | Q2 2027",
+   "fact: Platforms | PC, Mac, Tidebox",
+   "fact: Price | USD 14.99",
+   "picture: shot-01.png | The pump house at low tide | Picture: Ola Berg"
+  ],
+  "faults": [
+   "13: \"## Features\" is no part the kit knows. Write the part it is before it, as \"## facts: Features\"; the parts are contact, facts, pictures, logos, texts, people, quotes, film, coverage, terms and languages; a text goes under \"## Texts\" as \"### Features\"",
+   "18: \"## Awards\" is no part the kit knows. Write the part it is before it, as \"## facts: Awards\"; a text goes under \"## Texts\" as \"### Awards\""
+  ],
+  "notes": []
+ },
+ "14-day-words.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact: Marit de Wolde |  | press@lanternfish.example |  |  | ",
+   "fact: Price | 89 euros",
+   "fact: On sale from | March 3rd, 2027",
+   "fact: In shops | from 15 April"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "15-day-dots.md": {
+  "reads": [
+   "Lanternfish One | Ein Fahrradlicht, das sich mit einer Schraube öffnen lässt.",
+   "contact: Marit de Wolde |  | presse@lanternfish.example |  |  | ",
+   "fact: Preis | 89 Euro",
+   "fact: Verkaufsstart | 03.03.2027",
+   "fact: Vorstellung in Berlin | 05.04.2027",
+   "fact: Messe | 13.04.2027"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "16-day-us.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact: Marit de Wolde |  | press@lanternfish.example |  |  | ",
+   "fact: Price | $99",
+   "fact: On sale from | 3/4/2027",
+   "fact: Founded | 9/2023"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "17-sentence-facts.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact: Marit de Wolde |  | press@lanternfish.example |  |  | "
+  ],
+  "faults": [
+   "8: a fact is a label and a value, as \"- Price: 89 euros\"; sentences go under \"## Texts\"",
+   "9: a fact is a label and a value, as \"- Price: 89 euros\"; sentences go under \"## Texts\"",
+   "10: a fact is a label and a value, as \"- Price: 89 euros\"; sentences go under \"## Texts\"",
+   "11: a fact is a label and a value, as \"- Price: 89 euros\"; sentences go under \"## Texts\""
+  ],
+  "notes": []
+ },
+ "18-de-english-heads.md": {
+  "reads": [
+   "Kaje 2 | Lastenrad aus Flensburg mit Kiste vorn.",
+   "contact: Jonte Brodersen |  | jonte@tidewell.example |  |  | ",
+   "fact: Preis | 4.890 Euro",
+   "fact: Reichweite | 70 km",
+   "fact: Gewicht | 34 kg",
+   "picture: seite.jpg | Kaje 2 von der Seite | Foto: Lena Thiessen",
+   "picture: kinder.jpg | Kaje 2 mit Kindern | Foto: Lena Thiessen"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "19-de-own-words.md": {
+  "reads": [
+   "Kaje 2 | Ein Lastenrad mit Stahlrahmen und einer Kiste aus Birke, gebaut in Flensburg.",
+   "text Über tidewell: p tidewell baut seit 2021 Lastenräder am Flensburger Hafen. Heute arbeiten dort 14 Menschen."
+  ],
+  "faults": [
+   "4: \"## Ansprechpartner für die Presse\" is no part the kit knows. The nearest is \"## Ansprechpartner\" (contact); if it is another, write the part before it, as \"## contact: Ansprechpartner für die Presse\". The parts are contact, facts, pictures, logos, texts, people, quotes, film, coverage, terms and languages; a text goes under \"## Texts\" as \"### Ansprechpartner für die Presse\"",
+   "7: \"## Das Rad in Zahlen\" is no part the kit knows. The nearest is \"## Zahlen\" (facts); if it is another, write the part before it, as \"## facts: Das Rad in Zahlen\". A text goes under \"## Texts\" as \"### Das Rad in Zahlen\"",
+   "12: \"## Bilder und Logos\" names two parts: put the pictures under \"## Pictures\" and the logos under \"## Logos\"",
+   "19: \"## Die Gründer\" is no part the kit knows. The nearest is \"## Gründer\" (people); if it is another, write the part before it, as \"## people: Die Gründer\". A text goes under \"## Texts\" as \"### Die Gründer\"",
+   "23: \"## Hinweise zur Nutzung\" is no part the kit knows. The nearest is \"## Nutzung\" (terms); if it is another, write the part before it, as \"## terms: Hinweise zur Nutzung\". A text goes under \"## Texts\" as \"### Hinweise zur Nutzung\""
+  ],
+  "notes": []
+ },
+ "20-tr-own-words.md": {
+  "reads": [
+   "Kiremit Atölye | Avanos'ta çarkta tabak, kase ve kupa yapan bir çömlek atölyesi.",
+   "contact: Zehra Aksoy |  | zehra@kiremit.example |  |  | ",
+   "fact: Kupa | 280 TL",
+   "fact: Tabak | 420 TL",
+   "fact: Kuruluş | 2018",
+   "text Zehra Aksoy, kurucu: p Endüstri tasarımı okudu, 2017'de İstanbul'dan döndü."
+  ],
+  "faults": [
+   "12: \"## Ödüller\" is no part the kit knows. Write the part it is before it, as \"## facts: Ödüller\"; the parts are contact, facts, pictures, logos, texts, people, quotes, film, coverage, terms and languages; a text goes under \"## Metinler\" as \"### Ödüller\"",
+   "15: \"## Fotoğraflar ve logo\" names two parts: put the pictures under \"## Görseller\" and the logos under \"## Logolar\""
+  ],
+  "notes": []
+ },
+ "21-tr-dates.md": {
+  "reads": [
+   "Kiremit Atölye | Avanos'ta çarkta tabak, kase ve kupa yapan bir çömlek atölyesi.",
+   "contact: Zehra Aksoy |  | zehra@kiremit.example |  |  | ",
+   "fact: Fiyat | 280 TL",
+   "fact: Satışa çıkış | 05.03.2027",
+   "fact: Sergi | 12 Mart 2027, saat 18.00",
+   "fact: Kuruluş | 2018"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "22-fr.md": {
+  "reads": [
+   "Prairie Longue | Des fleurs sauvages semées au bord des routes de la Drôme.",
+   "contact: Camille Roux | fondatrice | presse@prairielongue.example | 04 75 00 00 12 | 0475000012 | ",
+   "fact: Prix | 12 € le sachet",
+   "fact: Fondée en | 2022",
+   "fact: Siège | Crest, Drôme",
+   "picture: talus juin.jpg | Un talus en fleurs près de Crest | Photo : Hugo Blanc"
+  ],
+  "faults": [
+   "15: the release is a file of its own: put it into release.md and give \"release\": \"release.md\""
+  ],
+  "notes": []
+ },
+ "23-it.md": {
+  "reads": [
+   "Corda | Una borsa in rete di cotone, annodata a mano a Procida.",
+   "contact: Marta Lubrano |  | marta@corda.example | 081 000 01 12 | 0810000112 | ",
+   "fact: Prezzo | 38 euro",
+   "fact: In vendita da | 8/3/2027",
+   "fact: Sede | Procida, Napoli",
+   "picture: limoni.jpg | La borsa piena di limoni | Foto: Ciro Esposito"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "24-es.md": {
+  "reads": [
+   "Marea Baja | Un cuaderno impermeable para apuntar mareas, hecho en Cádiz.",
+   "contact: Lucía Reyes |  | prensa@mareabaja.example | 956 000 012 | 956000012 | ",
+   "fact: Precio | 14 €",
+   "fact: A la venta desde | 5 de marzo",
+   "picture: arena.jpg | El cuaderno abierto sobre la arena mojada | Foto: Pau Soler"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "25-nl.md": {
+  "reads": [
+   "Lanternfish One | Een fietslamp die met één schroef opengaat.",
+   "contact: Marit de Wolde |  | pers@lanternfish.example | 030 123 45 67 | 0301234567 | ",
+   "fact: Prijs | 89 euro",
+   "fact: Te koop vanaf | 3 maart 2027",
+   "fact: Opgericht | 2023",
+   "picture: IMG_2041.jpg | De lamp op een stuur in de schemering | Foto: Can Yılmaz"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "26-pt-br.md": {
+  "reads": [
+   "Maré | Um caderno à prova d'água para anotar marés, feito em Florianópolis.",
+   "contact: Lúcia Reis |  | imprensa@mare.example | (48) 5550-0112 | 4855500112 | ",
+   "fact: Preço | R$ 49",
+   "fact: À venda desde | 05/03/2027",
+   "picture: areia.jpg | O caderno aberto na areia molhada | Foto: Paulo Soares"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "27-inside.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact: Marit de Wolde |  | press@lanternfish.example |  |  | ",
+   "fact: Price | 89 euros"
+  ],
+  "faults": [
+   "10: the release is a file of its own: put it into release.md and give \"release\": \"release.md\""
+  ],
+  "notes": []
+ },
+ "27-release-inside.md": {
+  "reads": [
+   "headline: Lanternfish One",
+   "p A bicycle light that opens with one screw.",
+   "h Press contact",
+   "p Marit de Wolde, press@lanternfish.example",
+   "h Facts",
+   "ul Price: 89 euros",
+   "h Press release",
+   "p **EMBARGOED UNTIL 3 MARCH 2027, 8:00**",
+   "p Utrecht, 3 March 2027. Lanternfish today puts its first light on sale. It opens with one screw."
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "28-embargo-in-facts.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact: Marit de Wolde |  | press@lanternfish.example |  |  | ",
+   "fact: Embargo | until 3 March 2027, 8 am",
+   "fact: Price | 89 euros",
+   "fact: On sale from | 3 March 2027"
+  ],
+  "faults": [
+   "8: an embargo is no fact, it would stand on the page; give it as \"embargo\" and take the line out"
+  ],
+  "notes": []
+ },
+ "29-novelist.md": {
+  "reads": [
+   "Ines Varga | A novelist from Szeged who writes about people who keep other people's secrets."
+  ],
+  "faults": [
+   "4: \"## Agent\" is no part the kit knows. Write the part it is before it, as \"## facts: Agent\"; the parts are contact, facts, pictures, logos, texts, people, quotes, film, coverage, terms and languages; a text goes under \"## Texts\" as \"### Agent\"",
+   "7: \"## Books\" is no part the kit knows. Write the part it is before it, as \"## facts: Books\"; a text goes under \"## Texts\" as \"### Books\"",
+   "11: \"## Author photo\" is no part the kit knows. Write the part it is before it, as \"## facts: Author photo\"; a text goes under \"## Texts\" as \"### Author photo\"",
+   "14: \"## Biography\" is no part the kit knows. Write the part it is before it, as \"## facts: Biography\"; a text goes under \"## Texts\" as \"### Biography\""
+  ],
+  "notes": []
+ },
+ "30-podcast.md": {
+  "reads": [
+   "Low Tide Radio | A weekly show about people who work on the water, recorded on their boats.",
+   "contact: Nia and Tom |  | hello@lowtideradio.example |  |  | ",
+   "fact: Episodes | 84",
+   "fact: Listeners | 12,000 a month",
+   "fact: Since | May 2024",
+   "text About the show: p Every Thursday Nia Rees and Tom Hale go out with somebody who works on the water and record what is said."
+  ],
+  "faults": [
+   "10: \"## Hosts\" is no part the kit knows. Write the part it is before it, as \"## facts: Hosts\"; the parts are contact, facts, pictures, logos, texts, people, quotes, film, coverage, terms and languages; a text goes under \"## Texts\" as \"### Hosts\""
+  ],
+  "notes": []
+ },
+ "31-credit-below.md": {
+  "reads": [
+   "Halka | Hand thrown mugs from a two person workshop in Ferrow Bridge.",
+   "contact:  |  | hello@halka.example |  |  | ",
+   "fact: Price | £24",
+   "picture: IMG_4411.jpg | Four mugs on a shelf | Photo: Sam Okafor",
+   "picture: IMG_4413.jpg | Two hands at the wheel | Photo: Sam Okafor"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "32-table.md": {
+  "reads": [
+   "Halka | Hand thrown mugs from a two person workshop in Ferrow Bridge.",
+   "contact:  |  | hello@halka.example |  |  | "
+  ],
+  "faults": [
+   "8: a table; write each of its rows as a line of a list, as \"- Price: 89 euros\" under \"## Facts\""
+  ],
+  "notes": []
+ },
+ "33-obsidian.md": {
+  "reads": [
+   "Halka | Hand thrown mugs from a two person workshop in Ferrow Bridge.",
+   "contact:  |  | hello@halka.example |  |  | ",
+   "fact: Price | £24",
+   "fact: Glaze | 100% lead free",
+   "picture: IMG_4411.jpg |  | "
+  ],
+  "faults": [
+   "18: IMG_4411.jpg has no words on what it shows; write them as ![what it shows](IMG_4411.jpg)"
+  ],
+  "notes": [
+   "The settings between two --- at the top of press.md were left out.",
+   "2 remarks in press.md were left out."
+  ]
+ },
+ "34-people.md": {
+  "reads": [
+   "Fernwell | An app that tells you when your plants want water, by the light in your room.",
+   "contact: Priya Nair |  | priya@fernwell.example |  |  | ",
+   "fact: Price | free, 3 euros a month with reminders for more than ten plants",
+   "fact: Platforms | iPhone"
+  ],
+  "faults": [
+   "11: \"## The founders\" is no part the kit knows. The nearest is \"## Founders\" (people); if it is another, write the part before it, as \"## people: The founders\". The parts are contact, facts, pictures, logos, texts, people, quotes, film, coverage, terms and languages; a text goes under \"## Texts\" as \"### The founders\"",
+   "19: \"## Friends of Fernwell\" is no part the kit knows. Write the part it is before it, as \"## facts: Friends of Fernwell\"; a text goes under \"## Texts\" as \"### Friends of Fernwell\""
+  ],
+  "notes": []
+ },
+ "35-coverage.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact: Marit de Wolde |  | press@lanternfish.example |  |  | ",
+   "fact: Price | 89 euros",
+   "article: A light with a screw | https://paper.example/light | The Paper, 4 March 2026",
+   "article: Fietskrant |  | number 3 of 2026, page 12",
+   "article: Finally a light you can repair |  | De Spaakbode"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "36-headline-colon.md": {
+  "reads": [
+   "Lanternfish One: the light you can repair | A bicycle light that opens with one screw. It is made in Utrecht, out of parts anybody can buy.",
+   "contact: Marit de Wolde |  | press@lanternfish.example |  |  | ",
+   "fact: Price | 89 euros",
+   "fact: Price in the UK | £79",
+   "fact: Price | $99 in the US",
+   "fact: Weight | about 90 g"
+  ],
+  "faults": [
+   "4: only one sentence stands under the name; longer words go under \"## Texts\"",
+   "12: \"Price\" stands in line 10 too; put both values into one line, or give one another label"
+  ],
+  "notes": []
+ },
+ "37-ar.md": {
+  "reads": [
+   "مداد | تطبيق يعلم الأطفال كتابة الحروف العربية بالقلم.",
+   "contact: ليلى حداد |  | press@midad.example | +962 6 500 0112 | +96265000112 | ",
+   "fact: السعر | 4 دولارات",
+   "fact: موعد الإطلاق | 3 مارس 2027",
+   "picture: IMG_1.jpg | طفلة تكتب حرف العين على جهاز لوحي | تصوير: سامر ناصر"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "38-ja.md": {
+  "reads": [
+   "川辺珈琲道具店 | 京都の小さな工房でつくる、銅のコーヒードリッパー。",
+   "contact: 川辺 直子 |  | press@kawabe.example | 075-000-0112 | 0750000112 | ",
+   "fact: 価格 | 8,800円（税込）",
+   "fact: 発売日 | 2027年3月3日",
+   "picture: minamo-01.jpg | 窓辺に置いたドリッパー | 写真：山口 遥"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "39-photos-and-screens-mixed.md": {
+  "reads": [
+   "Fernwell | An app that tells you when your plants want water.",
+   "contact: Priya Nair |  | press@fernwell.example |  |  | ",
+   "fact: Price | free",
+   "fact: Out | 3 March 2027",
+   "picture: main screen.png | The list of plants | ",
+   "picture: priya.jpg | Priya Nair with a monstera | Photo: Lea Brandt",
+   "terms: p Free for reports about Fernwell."
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "40-long-paragraph.md": {
+  "reads": [
+   "Halka | Halka makes mugs by hand in Ferrow Bridge. We started in a garage in 2021 because we could not find a mug that stacks and still feels like a mug, and today we are two people who throw, glaze and fire about eighty a week, which we sell on our own site and in four shops between Leeds and Manchester.",
+   "picture: IMG_4411.jpg | Mugs | "
+  ],
+  "faults": [
+   "2: the sentence under the name has 298 letters, 240 at most",
+   "4: \"## Price\" is no part the kit knows. Write the part it is before it, as \"## facts: Price\"; the parts are contact, facts, pictures, logos, texts, people, quotes, film, coverage, terms and languages; a text goes under \"## Texts\" as \"### Price\""
+  ],
+  "notes": []
+ },
+ "41-offen.md": {
+  "reads": [
+   "Blattwerk | Ein freies Programm, das Zeitungen am Rechner umbricht.",
+   "contact: Lena Graf |  | lena@blattwerk.example |  |  | ",
+   "fact: Preis | kostenlos",
+   "fact: Quellcode | offen",
+   "fact: Lizenz | GPL 3",
+   "fact: Läuft auf | Linux und macOS",
+   "picture: seite.png | Eine Doppelseite im Umbruch | Bild: Blattwerk"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "42-about-twice.md": {
+  "reads": [
+   "Halka | Hand thrown mugs from a two person workshop in Ferrow Bridge.",
+   "contact:  |  | hello@halka.example |  |  | ",
+   "fact: Price | £24",
+   "text About Halka: p We started in a garage in 2021.",
+   "text About the founders: p Ada and Tom met at a kiln.",
+   "text Our story: p It began with a mug that would not stack."
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "43-about-people.md": {
+  "reads": [
+   "Halka | Hand thrown mugs from a two person workshop in Ferrow Bridge.",
+   "contact:  |  | hello@halka.example |  |  | ",
+   "fact: Price | £24",
+   "text Ada Lind, potter: p She throws every mug."
+  ],
+  "faults": [
+   "12: a picture under \"## About the founders\"; people with a portrait go under \"## People\" as \"### Name, role\", other pictures under \"## Pictures\""
+  ],
+  "notes": []
+ },
+ "44-heading-levels.md": {
+  "reads": [
+   "Halka | Hand thrown mugs from a two person workshop in Ferrow Bridge.",
+   "contact:  |  | hello@halka.example |  |  | ",
+   "fact: Price | £24"
+  ],
+  "faults": [
+   "11: this line looks like a heading; write it as \"## Pictures\"",
+   "12: a picture under \"## Facts\"; pictures go under \"## Pictures\", a logo under \"## Logos\""
+  ],
+  "notes": []
+ },
+ "45-setext.md": {
+  "reads": [
+   "Halka | Hand thrown mugs from a two person workshop in Ferrow Bridge.",
+   "contact:  |  | hello@halka.example |  |  | ",
+   "fact: Price | £24",
+   "fact: Made in | Ferrow Bridge, England",
+   "picture: IMG_4411.jpg | Mugs | "
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "46-facts-bold.md": {
+  "reads": [
+   "Halka | Hand thrown mugs from a two person workshop in Ferrow Bridge.",
+   "contact: Ada Lind | Founder | ada@halka.example | +44 1422 555 0112 | +4414225550112 | ",
+   "fact: Price | £24",
+   "fact: Made in | Ferrow Bridge",
+   "fact: Since | 2021"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "47-contact-labels-de.md": {
+  "reads": [
+   "Kaje 2 | Ein Lastenrad mit Stahlrahmen und einer Kiste aus Birke, gebaut in Flensburg.",
+   "contact: Jonte Brodersen | Gründer | jonte@tidewell.example | Tel.: 0461 555 01 20 (Mo bis Fr, 9 bis 17 Uhr) | 04615550120 | ",
+   "fact: Preis | 4.890 €"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "48-quotes-many.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact:  |  | press@lanternfish.example |  |  | ",
+   "fact: Price | 89 euros",
+   "quote: I have had four lights. This is the first one I could open. | Joost Hak, bicycle mechanic in Utrecht",
+   "quote: We drew the screw first. | Marit de Wolde, founder",
+   "quote: It is the only light I have ever mended. | Can Yılmaz, courier"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "49-bullets.md": {
+  "reads": [
+   "Halka | Hand thrown mugs from a two person workshop in Ferrow Bridge.",
+   "contact: Ada Lind |  | ada@halka.example |  |  | ",
+   "fact: Price | £24",
+   "fact: Made in | Ferrow Bridge, England",
+   "fact: Since | 2021",
+   "picture: IMG_4411.jpg | Mugs | ",
+   "picture: IMG_4413.jpg | Two hands | "
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "50-plain-facts.md": {
+  "reads": [
+   "Halka | Hand thrown mugs from a two person workshop in Ferrow Bridge.",
+   "contact: Ada Lind |  | ada@halka.example | +44 1422 555 0112 | +4414225550112 | ",
+   "fact: Price | £24",
+   "fact: Made in | Ferrow Bridge, England",
+   "picture: IMG_4411.jpg | Mugs | Photo: Sam Okafor",
+   "picture: IMG_4413.jpg | Two hands | Photo: Sam Okafor",
+   "picture: IMG_4425.jpg | A kiln | Sam Okafor (Studio Nine)",
+   "picture: IMG_4426.jpg | The kiln | Photo: Sam Okafor (Studio Nine)"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "51-two-people.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "fact: Price | 89 euros",
+   "fact: Price | $99 in the United States"
+  ],
+  "faults": [
+   "5: two mail addresses stand in one contact; give each person a paragraph or a list item of its own, with an empty line between them",
+   "10: \"Price\" stands in line 9 too; put both values into one line, or give one another label"
+  ],
+  "notes": []
+ },
+ "52-no-price.md": {
+  "reads": [
+   "Ledgerline | A service that turns receipts into bookkeeping entries.",
+   "contact:  |  | press@ledgerline.example |  |  | ",
+   "fact: Price | not decided yet",
+   "fact: Launch | spring 2027",
+   "fact: Investors | we do not name them",
+   "text : p Ledgerline reads receipts and writes the entries. Prices will be public at launch."
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "53-style-guide.md": {
+  "reads": [
+   "Moss and Rust | A slow puzzle game about mending machines in a drowned town.",
+   "contact: Ola Berg |  | ola@mossandrust.example |  |  | ",
+   "fact: Price | 14.99 dollars",
+   "picture: shot-01.png | The pump house at low tide | Picture: Ola Berg",
+   "picture: style guide.png | Colors and type of the game on one sheet | Picture: Ola Berg",
+   "picture: map view.png | The map of the drowned town | Picture: Ola Berg",
+   "picture: title screen.png | The first screen | Picture: Ola Berg",
+   "terms: p The pictures may be printed with the name Ola Berg."
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "54-nested.md": {
+  "reads": [
+   "Lanternfish One | A bicycle light that opens with one screw.",
+   "contact: Marit de Wolde |  | press@lanternfish.example |  |  | ",
+   "fact: Price | 89 euros",
+   "fact: Colors | black, green, raw aluminium",
+   "fact: Runs for | 11 hours on low, 4 hours on high",
+   "fact: In the box | the light, one screwdriver",
+   "text Short: p Lanternfish One is a bicycle light.",
+   "text Short: ul it opens / it closes",
+   "text Long: p **Why**",
+   "text Long: p We had a drawer full of lights."
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "55-print-coverage.md": {
+  "reads": [
+   "Halka | Hand thrown mugs from a two person workshop in Ferrow Bridge.",
+   "contact:  |  | hello@halka.example |  |  | ",
+   "fact: Price | £24",
+   "article: The mug that stacks |  | Ferrow Bridge Post, 12 November 2026",
+   "article: Radio Calder |  | morning show, 3 December 2026"
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "r1-release-de-dots.md": {
+  "reads": [
+   "before: SPERRFRIST: 04.03.2027, 8:00 Uhr",
+   "headline: tidewell stellt das Lastenrad Kaje 2 vor",
+   "p Flensburg, 04.03.2027. Der Fahrradhersteller tidewell bringt sein zweites Lastenrad auf den Markt. Es kostet 4.890 Euro und ist ab heute bestellbar."
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "r2-release-no-year.md": {
+  "reads": [
+   "before: EMBARGOED UNTIL TUESDAY 2 MARCH, 8AM GMT",
+   "headline: Tidewatch comes to iPhone and Android",
+   "p Falmouth. The app tells people with small boats when there is enough water."
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "r3-release-under-headline.md": {
+  "reads": [
+   "headline: Lanternfish One goes on sale",
+   "p **Embargoed until 3 March 2027, 8:00 in Amsterdam**",
+   "p Utrecht, 3 March 2027. Lanternfish today puts its first light on sale."
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "r4-release-plain.md": {
+  "reads": [
+   "headline: ",
+   "p FOR IMMEDIATE RELEASE",
+   "p Lanternfish One goes on sale",
+   "p Utrecht, 3 March 2027. Lanternfish today puts its first light on sale.",
+   "p \"The first thing we drew was the screw,\" says Marit de Wolde, founder.",
+   "p ###"
+  ],
+  "faults": [
+   "3: the headline is missing; put \"# \" before the line that is it, as \"# Lanternfish One goes on sale\""
+  ],
+  "notes": []
+ },
+ "r5-release-quote-inline.md": {
+  "reads": [
+   "headline: Lanternfish One goes on sale",
+   "p Utrecht, 3 March 2027. Lanternfish today puts its first light on sale. Marit de Wolde, founder, says:",
+   "quote The first thing we drew was the screw. The rest had to follow it. | ",
+   "p The light costs 89 euros."
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "r6-release-under-embargo.md": {
+  "reads": [
+   "before: UNDER EMBARGO",
+   "headline: Lanternfish One goes on sale",
+   "p Utrecht. Lanternfish puts its first light on sale next Wednesday."
+  ],
+  "faults": [],
+  "notes": []
+ },
+ "r7-release-tr.md": {
+  "reads": [
+   "before: BASIN BÜLTENİ",
+   "before: 5 Mart 2027 saat 10.00'dan önce yayımlanmaması rica olunur.",
+   "headline: Kiremit Atölye yeni serisini tanıtıyor",
+   "p Avanos, 5 Mart 2027. Atölye yeni serisini bugün satışa çıkarıyor."
+  ],
+  "faults": [],
+  "notes": []
+ }
+}

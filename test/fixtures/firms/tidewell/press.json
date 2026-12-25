@@ -1,0 +1,154 @@
+{
+  "name": "Gezeitenbuch",
+  "nameAt": 1,
+  "line": "Ein Programm, das Hafenmeistern den Wasserstand der nächsten zehn Tage auf eine Seite schreibt.",
+  "lineAt": 3,
+  "heads": {
+    "contact": "Pressekontakt",
+    "facts": "Fakten",
+    "pictures": "Bilder",
+    "terms": "Nutzung"
+  },
+  "order": [
+    "contact",
+    "facts",
+    "pictures",
+    "texts",
+    "terms"
+  ],
+  "contacts": [
+    {
+      "name": "Femke Harms",
+      "role": "",
+      "mail": "presse@tidewell.example",
+      "phone": "Telefon 0461 555 01 72",
+      "tel": "04615550172",
+      "when": "",
+      "at": 7
+    }
+  ],
+  "contactWords": [],
+  "facts": [
+    {
+      "label": "Preis",
+      "value": "14 € im Monat",
+      "at": 13
+    },
+    {
+      "label": "Erscheint am",
+      "value": "03.03.2027",
+      "at": 14
+    },
+    {
+      "label": "Geräte",
+      "value": "iPhone, iPad und Mac",
+      "at": 15
+    },
+    {
+      "label": "Hersteller",
+      "value": "Tidewell, Flensburg",
+      "at": 16
+    },
+    {
+      "label": "Gegründet",
+      "value": "2021",
+      "at": 17
+    },
+    {
+      "label": "Personen",
+      "value": "4",
+      "at": 18
+    },
+    {
+      "label": "Sprachen",
+      "value": "Deutsch, Dänisch, Englisch",
+      "at": 19
+    },
+    {
+      "label": "Häfen",
+      "value": "212 in fünf Ländern",
+      "at": 20
+    }
+  ],
+  "pictures": [
+    {
+      "ref": "1",
+      "caption": "Der Wasserstand der nächsten zehn Tage",
+      "credit": "",
+      "at": 24
+    },
+    {
+      "ref": "2",
+      "caption": "Ein Tag, Stunde für Stunde",
+      "credit": "",
+      "at": 25
+    },
+    {
+      "ref": "3",
+      "caption": "Die Liegeplätze eines Hafens",
+      "credit": "",
+      "at": 26
+    },
+    {
+      "ref": "4",
+      "caption": "Eine Nachricht an alle Boote",
+      "credit": "",
+      "at": 27
+    },
+    {
+      "ref": "5",
+      "caption": "Der Monat auf einem Blatt",
+      "credit": "",
+      "at": 28
+    },
+    {
+      "ref": "6",
+      "caption": "Die Einstellungen eines Hafens",
+      "credit": "",
+      "at": 29
+    }
+  ],
+  "logos": [],
+  "texts": [
+    {
+      "title": "Kurz",
+      "blocks": [
+        {
+          "k": "p",
+          "text": "Gezeitenbuch zeigt Hafenmeistern, wann welches Boot genug Wasser unter dem Kiel hat.",
+          "at": 33
+        }
+      ],
+      "words": "Gezeitenbuch zeigt Hafenmeistern, wann welches Boot genug Wasser unter dem Kiel hat.",
+      "at": 31
+    }
+  ],
+  "people": [],
+  "quotes": [],
+  "film": null,
+  "coverage": [],
+  "terms": [
+    {
+      "k": "ul",
+      "items": [
+        "Bilder: frei für Berichte über Gezeitenbuch",
+        "Name und Logo: unverändert"
+      ],
+      "ats": [
+        37,
+        38
+      ],
+      "at": 37
+    }
+  ],
+  "languages": [],
+  "words": "Ein Programm, das Hafenmeistern den Wasserstand der nächsten zehn Tage auf eine Seite schreibt.\nPreis\n14 € im Monat\nErscheint am\n03.03.2027\nGeräte\niPhone, iPad und Mac\nHersteller\nTidewell, Flensburg\nGegründet\n2021\nPersonen\n4\nSprachen\nDeutsch, Dänisch, Englisch\nHäfen\n212 in fünf Ländern\nDer Wasserstand der nächsten zehn Tage\nEin Tag, Stunde für Stunde\nDie Liegeplätze eines Hafens\nEine Nachricht an alle Boote\nDer Monat auf einem Blatt\nDie Einstellungen eines Hafens\nGezeitenbuch zeigt Hafenmeistern, wann welches Boot genug Wasser unter dem Kiel hat.",
+  "headings": [
+    "Pressekontakt",
+    "Fakten",
+    "Bilder",
+    "Kurz",
+    "Nutzung"
+  ],
+  "aside": []
+}
