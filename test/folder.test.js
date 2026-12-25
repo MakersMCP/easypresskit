@@ -295,13 +295,19 @@ test(
   { skip: process.platform !== "linux" && "reads /proc", timeout: 60_000 },
   async () => {
     // What the shell turns into never asks for the child it started, and neither does the
-    // first process of many a container.
-    const parent = spawn("/bin/sh", ["-c", "sleep 0 & echo $!; exec sleep 60"], { stdio: ["ignore", "pipe", "ignore"] });
+    // first process of many a container. The shell itself does, before its next words, so the
+    // child is ended once the shell has turned.
+    const parent = spawn("/bin/sh", ["-c", "sleep 60 & echo $!; exec sleep 60"], { stdio: ["ignore", "pipe", "ignore"] });
     try {
       const pid = Number(await new Promise((resolve) => parent.stdout.once("data", resolve)));
-      const state = () => /\) (\S)/.exec(fs.readFileSync(`/proc/${pid}/stat`, "latin1"))[1];
-      for (const began = Date.now(); state() !== "Z"; await new Promise((resolve) => setTimeout(resolve, 5)))
-        assert.ok(Date.now() - began < 40_000, `the child is ${state()}`);
+      const told = (of, file) => fs.readFileSync(`/proc/${of}/${file}`, "latin1");
+      const until = async (what, holds) => {
+        for (const began = Date.now(); !holds(); await new Promise((resolve) => setTimeout(resolve, 5)))
+          assert.ok(Date.now() - began < 40_000, what);
+      };
+      await until("the shell turns into the other program", () => told(parent.pid, "cmdline").startsWith("sleep"));
+      process.kill(pid, "SIGKILL");
+      await until("the child ends", () => /\) Z/.test(told(pid, "stat")));
       process.kill(pid, 0);
       const by = (number) => ({ owner: { pid: number, host: os.hostname(), started: recently() } });
       left("ended", by(pid));
