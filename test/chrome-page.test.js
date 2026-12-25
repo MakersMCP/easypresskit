@@ -153,6 +153,9 @@ test("a page whose process is ended fails what waits on it at once, and the brow
       assert.ok(Date.now() - began < 40_000);
       await assert.rejects(page.evaluate("1"), /crashed/);
       await page.close();
+      // The process Chrome keeps ready for the next page was ended too, and until Chrome
+      // has seen that it can open the next page in it.
+      for (let tries = 0; tries < 1500 && pages.some((pid) => fs.existsSync(`/proc/${pid}`)); tries++) await new Promise((resolve) => setTimeout(resolve, 20));
       const next = await other.openPage("<!doctype html><title>x</title>", SIZE);
       assert.equal(await next.evaluate("1 + 1"), 2);
       await next.close();
