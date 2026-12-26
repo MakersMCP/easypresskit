@@ -8,7 +8,7 @@
     {
       "name": "easypresskit",
       "description": "Make a press kit out of one text file: a press page to upload with pictures, logos, facts and a contact, a fact sheet, the release as page and PDF, and one ZIP for writers, with the places, serial numbers and hidden layers taken out of the files. Or check a press page that is there.",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "source": "./",
       "skills": [
         "./skills/easypresskit"
