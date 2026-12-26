@@ -354,11 +354,17 @@ const outOfTime = () => Object.assign(new Error("the time of all pictures togeth
 // Once `time` ms are over since it was opened, each of the first five fails with outOfTime.
 async function openPictures(studio, { time = TOGETHER } = {}) {
   const ends = performance.now() + time;
+  // A timer may fire a little before the clock has come to its end, and what is over stays over.
+  let isOver = false;
   async function inTime(work) {
     const left = ends - performance.now();
-    if (left <= 0) throw outOfTime();
+    if (isOver || left <= 0) throw outOfTime();
     let timer = null;
-    const over = new Promise((_, reject) => (timer = setTimeout(() => reject(outOfTime()), left)));
+    const end = (reject) => {
+      isOver = true;
+      reject(outOfTime());
+    };
+    const over = new Promise((_, reject) => (timer = setTimeout(end, left, reject)));
     const working = work();
     working.catch(() => {});
     try {

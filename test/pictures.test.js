@@ -72,9 +72,14 @@ test("all steps of a desk have one time together, and end at it, in whatever ste
     assert.equal(await own.apart("() => 7"), 7);
     await assert.rejects(own.apart("() => new Promise(() => {})"), { outOfTime: true });
     assert.ok(performance.now() - began < 20_000);
+    // A timer may fire before the clock has come to its end, as if the clock went back here:
+    // what is over stays over.
+    const { now } = performance;
+    performance.now = () => now.call(performance) - 500;
     for (const next of [() => own.run("letGo"), () => own.within(9000, () => own.run("letGo"))]) await assert.rejects(next(), { outOfTime: true });
     await own.close();
   } finally {
+    delete performance.now;
     await chrome.close();
   }
 });
