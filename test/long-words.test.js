@@ -4,6 +4,7 @@
 // ends, on the page, the fact sheet and the release, and nothing beside them moves.
 
 const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
@@ -75,12 +76,26 @@ UTRECHT, 1 February 2027. ${long("paragraph", 1400, "The light is here.")}
   return { "press.md": press, "release.md": release, "a.jpg": PHOTO, "b.jpg": TALL, "logo.svg": LOGO };
 }
 
+// Whether this computer has a font for `lang`, by its own list of them. macOS and Windows have no
+// fc-list, and a font for each language here.
+function hasFont(lang) {
+  const { status, stdout } = spawnSync("fc-list", [`:lang=${lang}`, "file"], { encoding: "utf8" });
+  return status !== 0 || stdout.trim() !== "";
+}
+
 test("a word of 60, 300 or 3,000 letters in any place is broken there, and every line of the kit is whole", chrome, async (t) => {
   const cases = [["de", 60], ["de", 3000], ["ar", 300], ["ar", 3000], ["ja", 3000]];
   await Promise.all(cases.map(([lang, most]) => t.test(`${lang} ${most}`, () => {
     const at = material(`long-${lang}-${most}`, words(lang, most));
+    const run = make(at, { release: "release.md", lang });
+    // GitHub's machines have no Japanese letters: such a run says so and makes nothing.
+    if (!hasFont(lang)) {
+      assert.deepEqual([run.code, fs.existsSync(run.kit)], [2, false], run.err);
+      assert.match(run.err, /no font of this computer has "\u8ee2", "\u8eca", .* and \d+ more letters, which would stand there as a box/);
+      return;
+    }
     // Each page and each PDF is looked at by the run itself: one that is cut anywhere ends it.
-    const { kit } = well(make(at, { release: "release.md", lang }));
+    const { kit } = well(run);
     assert.ok(fs.existsSync(path.join(kit, "presskit.json")));
   })));
 });
