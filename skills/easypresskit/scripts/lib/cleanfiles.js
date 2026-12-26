@@ -255,7 +255,10 @@ async function takeFiles(job, { time = TOGETHER } = {}) {
     await takeLogos(job, desk);
     await takeFilm(job, desk);
   } catch (err) {
-    throw err.outOfTime ? new Error(tookTooLong(job, time)) : err;
+    if (err.outOfTime) throw new Error(tookTooLong(job, time));
+    // A fault names its file, and what the system says is of none. Any other failure is named here.
+    if (!err.faults && !err.code && job.isAt) err.message = `${job.isAt}: ${err.message}`;
+    throw err;
   } finally {
     await desk.close();
   }

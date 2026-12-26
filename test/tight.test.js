@@ -93,6 +93,20 @@ test("words in the coded picture, a cut file and a frame no browser draws are no
   assert.throws(() => cleanParts(webp()), /do not tell/);
 });
 
+// The coded bytes of a flat picture or of a straight gradient come again and again, and are letters often:
+// the first four are out of files that ffmpeg and Pillow wrote.
+test("a few coded bytes that come again and again are no words, however long the row, and words before or behind them are", () => {
+  const again = (bytes, times) => latin(bytes.repeat(times));
+  for (const coded of [again("C@-", 325), again("$PL", 160), again("0l ", 150), again("YPT4)", 18), again("C@-$PL0l YPT4)x", 4), again("Q", 5000)]) {
+    const whole = jpeg({ coded });
+    assert.ok(cleanParts(whole).includes(coded), coded.toString().slice(0, 30));
+  }
+  const turning = Buffer.concat([again("C@-", 20), again("YPT4)", 12), again("$PL", 20)]);
+  assert.ok(cleanParts(jpeg({ coded: turning })).includes(turning));
+  for (const coded of [`${"C@-".repeat(40)}${SECRET}`, `${SECRET}${"YPT4)".repeat(30)}`, `${"$PL".repeat(9)}${SECRET}${"$PL".repeat(9)}`])
+    assert.throws(() => cleanParts(jpeg({ coded: latin(coded) })), /words in the coded picture/, coded);
+});
+
 test("a PNG loses its words, a part longer than its kind, a second stream in its picture and what is behind its end", async () => {
   await cleaned(png({ before: [pngPart("tEXt", latin(`Author\0${SECRET}`))], after: [pngPart("tIME", Buffer.alloc(7))], behind: SECRET }));
   await cleaned(png({ before: [pngPart("gAMA", Buffer.concat([u32(45455), latin(SECRET)]))] }));

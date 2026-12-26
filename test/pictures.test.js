@@ -84,7 +84,21 @@ test("all steps of a desk have one time together, and end at it, in whatever ste
   }
 });
 
-test("a run whose pictures took longer than their time ends with what it was at", { skip, timeout: 60_000 }, async () => {
+// The first two are colors that stopped a kit until 0.1.2, whole: their few coded bytes are letters.
+test("a picture that is one straight gradient, or flat, is cleaned like any other", { skip }, async () => {
+  const grounds = [
+    [[232, 82, 175], [205, 248, 77]], [[205, 248, 77], [232, 82, 175]], [[20, 24, 60], [90, 120, 220]], [[255, 214, 10], [255, 90, 60]],
+    [[91, 69, 255], [255, 106, 61]], [[17, 17, 20], [120, 120, 130]], [[76, 175, 125], [177, 156, 245]], [[250, 250, 250], [200, 210, 230]],
+  ];
+  const on = await desk();
+  for (const [top, foot] of grounds) {
+    const of = (x, y) => top.map((from, n) => Math.round(from + ((foot[n] - from) * y) / 629));
+    const got = await cleanPicture(on, given("ground.png", png({ w: 1200, h: 630, of })), ABOUT);
+    assert.deepEqual([got.how, got.web.length], ["parts", 2], `${top} to ${foot}`);
+  }
+});
+
+test("a run whose pictures took longer than their time ends with what it was at, and one that failed names it too", { skip, timeout: 60_000 }, async () => {
   const chrome = await studio();
   try {
     const one = { ...given("b.jpg", await photo()), kind: "jpeg", w: 640, h: 400, size: 1, source: "", name: "", was: "" };
@@ -98,6 +112,11 @@ test("a run whose pictures took longer than their time ends with what it was at"
       message: "the pictures, logos and the film took more than 0 minutes together, and the run was at picture 1 of 3, b.jpg. " +
         "Give fewer or smaller ones, or run again once the computer is less busy",
     });
+    const failing = (error) => ({ ...job, run: { write: () => { throw error; } } });
+    await assert.rejects(takeFiles(failing(new Error("words in the coded picture"))), { message: "picture 1 of 3, b.jpg: words in the coded picture" });
+    // What the disk says has nothing to do with the picture.
+    const full = Object.assign(new Error("no space is left"), { code: "ENOSPC" });
+    await assert.rejects(takeFiles(failing(full)), { message: "no space is left" });
     assert.equal(TOGETHER, 20 * 60 * 1000);
   } finally {
     await chrome.close();

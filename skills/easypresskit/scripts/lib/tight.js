@@ -10,7 +10,7 @@
 // between and behind its parts, and what its packed bytes come to.
 
 const zlib = require("node:zlib");
-const { cleanProfile, saysWords } = require("./icc");
+const { cleanProfile, isPrintable, saysWords } = require("./icc");
 const { creditFault } = require("./credit");
 const { kindOf, read, partsOf, isFrame, jpegPart, pngPart, jpegTurn, pngTurn } = require("./meta");
 
@@ -22,6 +22,31 @@ const cannot = (words) => {
 // So many printable letters in a row inside the coded picture are taken for words.
 // Shorter ones, and packed ones, are not found.
 const WORDS = 24;
+// A flat picture and a straight gradient are coded in the same few bytes again and again,
+// which are letters often: "C@-C@-C@-". One in five gradients from top to bottom had such
+// a row. So this many of the letters have to be others than those one turn before them,
+// however long a turn is taken to be: a sentence of 24 has 22 or more.
+const OTHERS = 16;
+// A long row is looked at once more so many letters on, as words can follow a gradient.
+const STEP = 8;
+
+function comesAgain(coded, from) {
+  for (let turn = 1; turn < OTHERS; turn++) {
+    let others = turn;
+    for (let at = from + turn; at < from + WORDS; at++) if (coded[at] !== coded[at - turn]) others++;
+    if (others < OTHERS) return true;
+  }
+  return false;
+}
+
+function codesWords(coded) {
+  let run = 0;
+  for (let at = 0; at < coded.length; at++) {
+    run = isPrintable(coded[at]) ? run + 1 : 0;
+    if (run >= WORDS && (run - WORDS) % STEP === 0 && !comesAgain(coded, at + 1 - WORDS)) return true;
+  }
+  return false;
+}
 
 // ─── JPEG ─────────────────────────────────────────────────────────────────
 
@@ -104,7 +129,7 @@ function drawnParts(bytes, parts) {
     } else if (mark === SCAN) {
       for (const name of [...namedBy(body, colors, progressive), RESTART]) if (open.has(name)) open.get(name).used = true;
       const coded = bytes.subarray(at + 4 + body.length, end);
-      if (saysWords(coded, WORDS)) cannot("words in the coded picture");
+      if (codesWords(coded)) cannot("words in the coded picture");
       kept.push({ bytes: bytes.subarray(at, end), used: true });
     } else if (isFrame(mark)) kept.push({ bytes: jpegPart(mark, body), used: true });
   }

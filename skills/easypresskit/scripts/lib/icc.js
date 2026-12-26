@@ -240,4 +240,4 @@ function cleanProfile(profile) {
   return laidOut(head, [["desc", wordsTag(name, head[8])], ["cprt", wordsTag("none", head[8])], ...kept]);
 }
 
-module.exports = { cleanProfile, saysWords };
+module.exports = { cleanProfile, isPrintable, saysWords };
