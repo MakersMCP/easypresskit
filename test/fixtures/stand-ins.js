@@ -60,6 +60,7 @@ Object.assign(lib("worker"), {
 
 Object.assign(lib("embargo"), {
   judgeEmbargo(value) {
+    if (value === "lifted") return { isLifted: true };
     const parts = /^(\S+) (\S+) (\S+)$/.exec(value);
     if (!parts) throw new Error('write it as "2027-03-03 08:00 Europe/Istanbul"');
     return { day: parts[1], time: parts[2], zone: parts[3] };

@@ -11,7 +11,7 @@ const { luminance } = require("./color");
 const { cleanDrawing, STEP_MS, SLOW } = require("./svgclean");
 const { cleanFile, bytesOf, ENDING, LABEL } = require("./pictures");
 const { fileFault, wholeParts } = require("./tight");
-const { POINTS_MOST, SIDE_MOST } = require("./findfiles");
+const { POINTS_MOST, SIDE_MOST, scansFault } = require("./findfiles");
 const { count, list } = require("./text");
 
 const PNG_SIDE = 2400;
@@ -22,9 +22,31 @@ const LIGHT_INK = 0.4;
 // What went, in the words a note has for it.
 const WENT = { place: "the place it was taken", hour: "the hour", words: "words", camera: "the camera" };
 
+// Told for the first drawing that is slow, and nothing behind it is opened: eight of them, each
+// judged to its end, took nine minutes.
+const TOO_SLOW = "takes too long to draw here; save it simpler, or give it as a PNG";
+const isSlow = (why) => why === SLOW;
+
+const insideFault = (facts) => `holds a picture that ${scansFault(facts)}`;
+
+// Why a drawing is not given to Chrome at all, or "": a JPEG in it of too many passes, which
+// Chrome would go over with each look at the drawing. One whose address is written in another
+// way than programs write it is found once the drawing is tidied (pictureInside), and each look
+// before that ends at its time.
+const JPEG_INSIDE = /data:image\/jpe?g;base64,([A-Za-z0-9+/=\s]*)/gi;
+function tooManyInside(text) {
+  for (const [, packed] of text.matchAll(JPEG_INSIDE)) {
+    const bytes = Buffer.from(packed, "base64");
+    const facts = kindOf(bytes) === "jpeg" ? read(bytes) : {};
+    if (scansFault(facts)) return insideFault(facts);
+  }
+  return "";
+}
+
 // A PNG or JPEG inside a drawing, made clean like any other.
 async function pictureInside(desk, bytes, went, points) {
   const facts = ["jpeg", "png", "webp"].includes(kindOf(bytes)) ? read(bytes) : null;
+  if (facts && scansFault(facts)) return { why: insideFault(facts) };
   if (!facts || !facts.whole || facts.animated) return { why: "holds a broken picture; export it again" };
   points.all += facts.w * facts.h;
   if (points.all > POINTS_MOST || Math.max(facts.w, facts.h) > SIDE_MOST)
@@ -58,11 +80,11 @@ function notesOf({ hidden, dark, unseen, looked, shapes }, went, called) {
   return notes;
 }
 
-// The large PNG of a drawing, 2,400 points on its longer side.
-async function pngOf(desk, bytes, { w, h }) {
-  const share = PNG_SIDE / Math.max(w, h);
+// A drawing as a PNG, `share` points to one of its own: the large one, 2,400 points on its longer
+// side, or that one made smaller.
+async function pngOf(desk, bytes, { w, h }, { share = PNG_SIDE / Math.max(w, h), mime = "image/svg+xml" } = {}) {
   const [wide, high] = [w, h].map((side) => Math.max(1, Math.round(side * share)));
-  await desk.give({ drawing: { bytes, mime: "image/svg+xml" } });
+  await desk.give({ drawing: { bytes, mime } });
   const got = await desk.within(STEP_MS, () => desk.run("drawn", "drawing", [{ w: wide, h: high, type: "image/png" }]));
   if (got.late) return null;
   const png = await wholeParts(await desk.take(got[0]));
@@ -71,17 +93,32 @@ async function pngOf(desk, bytes, { w, h }) {
   return { bytes: png, w: wide, h: high };
 }
 
+// Whether a drawing goes onto paper as its PNG: a PDF writes each dash and each shape of it down,
+// and draws a filter or a mask point by point. One of 652 KB with 6,000 dashed curves took 3.6 GB
+// and longer than Chrome has for a page. The PNG has 600 points to an inch at the size a logo has
+// there, which is 13 mm high and 80 mm wide at most (onpaper.js logoCss).
+const SHAPES_ON_PAPER = 2_000;
+const ON_PAPER = { w: (80 / 25.4) * 600, h: (13 / 25.4) * 600 };
+const HEAVY = /[\s;"'{](?:stroke-dasharray|filter|mask)\s*[:=]\s*["']?\s*(?!none\b|0\s*["';}])[^\s"';}]/i;
+const isHeavy = ({ text, shapes }) => shapes > SHAPES_ON_PAPER || HEAVY.test(text);
+
 async function cleanVector(desk, one, refuse) {
   const text = bytesOf(one, DRAWING_MOST).toString("utf8").replace(/^\ufeff/, "");
+  const tooMany = tooManyInside(text);
+  if (tooMany) throw refuse(tooMany);
   const went = new Set();
   const points = { all: 0 };
   const got = await cleanDrawing(desk, text, { picture: (bytes) => pictureInside(desk, bytes, went, points), font: fontInside });
-  if (got.why) throw refuse(got.why);
+  const tooSlow = () => Object.assign(refuse(TOO_SLOW), { slow: true });
+  if (got.why) throw isSlow(got.why) ? tooSlow() : refuse(got.why);
   const bytes = Buffer.from(got.text);
   const png = await pngOf(desk, bytes, got);
-  if (!png) throw refuse(SLOW);
+  if (!png) throw tooSlow();
   const { hidden, unseen, w, h } = got;
-  const file = { kind: "svg", ext: "svg", label: "SVG", bytes, w, h, png, how: "parts", held: [], hidden, unseen };
+  const share = Math.min(ON_PAPER.w / w, ON_PAPER.h / h);
+  const drawn = isHeavy(got) ? await pngOf(desk, png.bytes, got, { share, mime: "image/png" }) : null;
+  if (isHeavy(got) && !drawn) throw tooSlow();
+  const file = { kind: "svg", ext: "svg", label: "SVG", bytes, w, h, png, drawn: drawn && drawn.bytes, how: "parts", held: [], hidden, unseen };
   return { file, notes: notesOf(got, went, one.called) };
 }
 
@@ -119,4 +156,4 @@ async function cleanLogo(desk, one, { theme = null } = {}) {
   return { ...file, ...look, notes };
 }
 
-module.exports = { cleanLogo };
+module.exports = { cleanLogo, TOO_SLOW };

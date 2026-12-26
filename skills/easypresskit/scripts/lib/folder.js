@@ -28,7 +28,7 @@ const { refusal } = require("./faults");
 const { holdWay } = require("./links");
 const { WORK_NAME, NAME_MOST } = require("./paths");
 const { why } = require("./params");
-const { KINDS, contents, byComputer, readRecord } = require("./earlier");
+const { KINDS, contents, byComputer } = require("./earlier");
 const { stopAll, inside, isFolder, hold, letGo, lostOn, lostWords, wayTo, byNames } = require("./running");
 const { makeFolderIn, makeOwnFolder, writeFileIn, readFileIn, rename, removeHeld } = require("./running");
 const { terminal, toJson, shown, list } = require("./text");
@@ -109,13 +109,12 @@ const busy = (plan) =>
 //   earlier      { names, record } of the earlier run of ours that is replaced, `names`
 //                being what stands in the folder itself and `record` its presskit.json
 //                or check.json; null where the folder is new or empty
-//   passed       [{ given, record }]: the kits of ours a default name went past
 //
 // Every way the folder cannot be used is a refusal of the call. `files` are the paths of
 // what the run was given, by which links.js tells a link that leads out of them, and
 // `embargo` says that the call has one: no press/ that may be online is replaced then.
 function choose(given, { kind = "kit", files = [], embargo = false } = {}) {
-  const plan = { dir: path.resolve(given), given, way: wayOut(given, files), kind, files, embargo, named: true, earlier: null, passed: [] };
+  const plan = { dir: path.resolve(given), given, way: wayOut(given, files), kind, files, embargo, named: true, earlier: null };
   sure(plan, false);
   mayWrite(plan);
   if (fs.existsSync(plan.dir)) look(plan);
@@ -126,17 +125,9 @@ function choose(given, { kind = "kit", files = [], embargo = false } = {}) {
 // free. One that holds nothing but the rest of a killed run is free. It is only taken as
 // begin() makes it, as another run can come first.
 function byDefault(name, { kind = "kit", files = [], embargo = false } = {}) {
-  const passed = [];
-  const free = (at) => {
-    if (!exists(at) || onlyRest(at)) return true;
-    const record = kind === "kit" && isFolder(at) ? readRecord(at, KINDS.kit) : null;
-    if (record) passed.push({ given: path.relative(process.cwd(), at) || at, record });
-    return false;
-  };
+  const free = (at) => !exists(at) || onlyRest(at);
   const given = free(path.resolve(name)) ? name : nextFree(name, free);
-  const plan = {
-    dir: path.resolve(given), given, way: wayOut(given, files), kind, files, embargo, named: false, name, earlier: null, passed,
-  };
+  const plan = { dir: path.resolve(given), given, way: wayOut(given, files), kind, files, embargo, named: false, name, earlier: null };
   sure(plan, false);
   mayWrite(plan);
   return plan;
@@ -396,7 +387,7 @@ function removeMade({ dir, made, way }) {
 // files go through. A name is "press/pictures/a.jpg", or "aside/a.jpg" for a file the
 // run needs on its way alone, which never leaves the hidden folder:
 //
-//   dir, given, earlier, passed   as the plan has them
+//   dir, given, earlier   as the plan has them
 //   said          what is to be told of a killed run whose rest was taken away, or ""
 //   write(name, bytes)   writes a file and returns { file, bytes, sha256 }
 //   open(name)    the same for a file that comes in pieces: { write(piece), end() },

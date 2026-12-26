@@ -816,4 +816,4 @@ function releaseWords({ when, head, headAt, sub, blocks }, add) {
   }
 }
 
-module.exports = { readPress, wordsOf, byLine };
+module.exports = { readPress, wordsOf, releaseWords, byLine };

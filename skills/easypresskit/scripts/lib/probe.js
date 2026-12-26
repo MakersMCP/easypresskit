@@ -5,6 +5,8 @@
 // easycarouselkit's lib/page.js.
 
 const { refusal } = require("./faults");
+const { escapeHtml } = require("./inline");
+const { fontsDrawn, standFor } = require("./stand");
 const { arabicIn, clusters } = require("./text");
 
 // ─── the font that has every letter ───────────────────────────────────────
@@ -111,12 +113,7 @@ async function drawnByNone(page, letters) {
   const spans = `[...${JSON.stringify([...letters, "\u{50005}"])}].map((letter) => ` +
     `document.body.appendChild(Object.assign(document.createElement("span"), { textContent: letter })))`;
   await page.evaluate(`void ${spans}, document.body.getBoundingClientRect().width`);
-  await page.call("DOM.enable");
-  await page.call("CSS.enable");
-  const { root } = await page.call("DOM.getDocument", { depth: 0 });
-  const { nodeIds } = await page.call("DOM.querySelectorAll", { nodeId: root.nodeId, selector: "span" });
-  const fonts = [];
-  for (const nodeId of nodeIds) fonts.push(JSON.stringify((await page.call("CSS.getPlatformFontsForNode", { nodeId })).fonts));
+  const fonts = (await fontsDrawn(page, "span")).map((one) => JSON.stringify(one));
   return letters.filter((_, at) => fonts[at] === fonts.at(-1));
 }
 
@@ -125,11 +122,13 @@ const AGAIN = "Make the font folder again with easyfontkit";
 const EMOJI = /\p{Emoji_Presentation}/u;
 
 // What the fonts lack for these words, asked in Chrome: { none: ["\u0f00"], missing: { Inter:
-// ["\u015f"] }, arabicBody }: `none` the letters no font of this computer has, `missing` by
+// ["\u015f"] }, arabicBody, stand }: `none` the letters no font of this computer has, `missing` by
 // family those the system's font stands in for, and `arabicBody` whether the body font given
 // has the Arabic letters of the words. A file Chrome cannot read ends the run in words, as
 // its letters would be drawn, and measured, in another font. `css` holds the @font-face rules.
-async function withoutLetters(studio, fonts, words, css) {
+// `stand` says how the letters of paper come out that the computer's own fonts draw
+// (stand.js): all of them where the kit has no font for paper.
+async function withoutLetters(studio, fonts, words, { css, lang, paper }) {
   const letters = [...new Set(clusters(words))].filter((letter) => !INVISIBLE.test(letter));
   const families = [...new Set([fonts.head, fonts.body].filter(Boolean).map(({ family }) => family))];
   const files = Object.fromEntries([
@@ -137,7 +136,8 @@ async function withoutLetters(studio, fonts, words, css) {
     ...PROBES.map(([family, advance], at) => [`probe-${at}.ttf`, { bytes: probeFont(family, advance), mime: "font/ttf" }]),
   ]);
   const rules = PROBES.map(([family], at) => `@font-face{font-family:"${family}";src:url("probe-${at}.ttf")}`).join("");
-  const html = `<!doctype html><meta charset="utf-8"><style>${css}${rules}body{font:24px system-ui,sans-serif}</style><body>`;
+  const html = `<!doctype html><html lang="${escapeHtml(lang)}"><meta charset="utf-8">` +
+    `<style>${css}${rules}body{font:24px system-ui,sans-serif}</style><body>`;
   const page = await studio.openPage(html, { width: 800, height: 600, files });
   try {
     const asked = [families, letters, PROBES.map(([family]) => family)].map((one) => JSON.stringify(one)).join();
@@ -149,7 +149,9 @@ async function withoutLetters(studio, fonts, words, css) {
     const lacking = families.map((family, at) => [family, stand(missing[at])]).filter(([, all]) => all.length);
     const inBody = fonts.body ? missing[families.indexOf(fonts.body.family)] : letters;
     const arabicBody = Boolean(fonts.body) && arabicIn([words]) && !inBody.some((letter) => /\p{Script=Arabic}/u.test(letter));
-    return { none, missing: Object.fromEntries(lacking), arabicBody };
+    const hasOwn = paper.faces.length && paper.head && paper.body;
+    const ofPaper = await standFor(page, hasOwn ? [...new Set(missing.flat())] : letters, lang);
+    return { none, missing: Object.fromEntries(lacking), arabicBody, stand: ofPaper };
   } finally {
     await page.close();
   }

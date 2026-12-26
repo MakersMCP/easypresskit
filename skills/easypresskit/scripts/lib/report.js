@@ -7,18 +7,17 @@
 //
 // presskit.json is written last: a folder with one in it is whole.
 
-const fs = require("node:fs");
 const path = require("node:path");
 const { ABOUT, note } = require("./faults");
 const { logoFor } = require("./arrange");
 const { compareKits, givenOf } = require("./compare");
 const { holdFacts } = require("./facts");
-const { KINDS, readRecord } = require("./earlier");
 const { gapsOf } = require("./gaps");
 const { leakIn } = require("./leaks");
 const { pagesOf } = require("./pdf");
 const { answerText, kitMarkdown } = require("./answer");
-const { count, list, shown, toJson } = require("./text");
+const { folderOf } = require("./paths");
+const { count, list, namesUpTo, quoted, shown, toJson } = require("./text");
 
 const RECORD_MOST = 1024 * 1024;
 // The least a photo has on its longer side to be printed on a whole page.
@@ -80,9 +79,10 @@ const lastOf = (place) => path.basename(path.resolve(place));
 // The same notes with each file called as the kit calls it, and each folder of the call by its
 // last name, for what lies in the folder: the name a file had can say who a client is, and a
 // path whose computer it was. The answer calls both as they were given.
-function inKitNames(notes, { pictures, portraits, logos, film, call, before }) {
+function inKitNames(notes, { pictures, portraits, logos, film, call, before, beside }) {
   const files = [...pictures, ...portraits, ...logos, film].filter((one) => one && one.called);
-  const given = [call.out, call.before, before && folderOf(before.given), call.brand, call.fonts, ...(call.files || [])];
+  const given = [call.out, call.before, before && folderOf(before.given), call.brand, call.fonts, ...(call.files || []),
+    ...beside.map(({ given: place }) => place)];
   const folders = given.filter((one) => one && path.isAbsolute(one));
   const names = new Map([
     ...files.flatMap(({ called, file }) => [[called, file], [shown(called), file]]),
@@ -118,9 +118,6 @@ function heldAgainst(notes, kept, { before }) {
   });
 }
 
-// Where an earlier kit lies: it is given by its folder or by its presskit.json.
-const folderOf = (given) => (path.basename(given).toLowerCase() === "presskit.json" ? path.dirname(given) : given);
-
 // The part of an earlier kit that is made to be uploaded, "press/", or "" where it has none.
 function openPart(record) {
   const names = (Array.isArray(record.files) ? record.files : []).map((one) => String((one && one.name) || ""));
@@ -128,44 +125,38 @@ function openPart(record) {
   return names.includes("press-page.zip") ? "press-page.zip" : "";
 }
 
-// The kits of this name beside this one, in folders called as a run calls them by itself: a run
-// without "before" goes past them. The first MOST_BESIDE are looked at.
-const MOST_BESIDE = 20;
-function kitsBeside({ run, before, press }) {
-  const own = path.resolve(run.given);
-  const known = new Set([own, before && path.resolve(folderOf(before.given))]);
-  let entries = [];
-  try {
-    entries = fs.readdirSync(path.dirname(own), { withFileTypes: true });
-  } catch {
-    // A folder that cannot be listed has nothing to tell of.
-  }
-  return entries
-    .filter((entry) => entry.isDirectory() && /^easypresskit-(?!check-)/.test(entry.name))
-    .map(({ name }) => ({ name, at: path.join(path.dirname(own), name) }))
-    .filter(({ at }) => !known.has(at)).slice(0, MOST_BESIDE)
-    .map(({ name, at }) => ({ name, record: readRecord(at, KINDS.kit) }))
-    .filter(({ record }) => record && record.name === press.name);
-}
+// The kits an answer names, and PRESSKIT.md all of them.
+const KITS_NAMED = 10;
 
-// Under an embargo, what earlier kits have of these words without the hour, or [].
-// A folder this run replaces has neither, as folder.js refuses that.
-function openNotes(job) {
-  const { before, running } = job;
+// Under an embargo, what earlier kits have of these words without the hour, or []: the one of
+// "before", and all of this name and nearly of it that lie beside this one. A folder this run
+// replaces has neither, as folder.js refuses that.
+function openNotes({ before, beside, running }) {
   if (!running) return [];
   const notes = [];
   const part = before ? openPart(before.record) : "";
   if (part) {
     const place = `${shown(folderOf(before.given))}/${part}`;
-    notes.push(note("first", `${place} has these words without the hour: do not upload it, and take it down if it is online.`));
+    notes.push(note("hold", `${place} has these words without the hour: do not upload it, and take it down if it is online.`));
   }
-  const others = kitsBeside(job).filter(({ record }) => openPart(record)).map(({ name, record }) => `${shown(name)}/${openPart(record)}`);
-  if (others.length) {
-    const have = others.length > 1 ? "are earlier kits of this name without the hour: do not upload them, and take them down if they are"
-      : "is an earlier kit of this name without the hour: do not upload it, and take it down if it is";
-    notes.push(note("first", `${list(others)} ${have} online.`));
-  }
+  const open = beside.filter(({ record }) => openPart(record));
+  const placeOf = ({ given, record }) => `${shown(given)}/${openPart(record)}`;
+  notes.push(...openOnes(open.filter(({ isNear }) => !isNear).map(placeOf),
+    "is an earlier kit of this name without the hour: do not upload it, and take it down if it is online.",
+    "are earlier kits of this name without the hour: do not upload them, and take them down if they are online."));
+  // Of nearly this name is another product too, which stays online.
+  const near = open.filter(({ isNear }) => isNear).map((kit) => `${placeOf(kit)} (${quoted(kit.record.name, 60)})`);
+  notes.push(...openOnes(near,
+    "is a kit of nearly this name without the hour: if it is of the same thing as this one, do not upload it, and take it down if it is online.",
+    "are kits of nearly this name without the hour: if one is of the same thing as this one, do not upload it, and take it down if it is online."));
   return notes;
+}
+// The note on such kits, or none: the answer names KITS_NAMED of them.
+function openOnes(places, one, many) {
+  if (!places.length) return [];
+  const words = (names) => `${names} ${places.length > 1 ? many : one}`;
+  const cut = note("hold", words(namesUpTo(places, KITS_NAMED, ["more", "more"])));
+  return [places.length > KITS_NAMED ? { ...cut, full: words(list(places)) } : cut];
 }
 
 // ─── presskit.json ────────────────────────────────────────────────────────
@@ -200,7 +191,7 @@ function kitJson(job, notes) {
     lang: language.tag, settings: settingsOf(job), given: givenOf(job), facts: held, files: filesOf(job),
     fonts: fonts.licenses.map(({ family, status, name }) => ({ family, status, license: name })), look: lookOf(job),
     gaps: words("gap"), ask: words("ask"), days: words("days"), taken_out: job.taken, changes: words("new"),
-    notes: ["first", "read", "out", "files"].flatMap(words), release: release ? release.head : null, page_zip: call.pageZip,
+    notes: ["lifted", "hold", "first", "read", "out", "files"].flatMap(words), release: release ? release.head : null, page_zip: call.pageZip,
   };
 }
 

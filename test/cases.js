@@ -25,6 +25,25 @@ const REFUSALS = [
   [{ check: "ftp://tidewell.example" }, 'check: "ftp://tidewell.example" is no web address; write https://...'],
   [{ check: "https://" }, 'check: "https://" is no web address; write https://...'],
   [{ check: "https://ada:secret@tidewell.example" }, "check: the address holds a user name or a password; write it without"],
+  // An address inside, however it is written, and a public one that is no name.
+  ...["127.0.0.1", "127.0.0.1..", "localhost..", "10.0.0.5..", "169.254.169.254.."].map((host) => [
+    { check: `http://${host}/latest/` },
+    "check: the address is one of a computer or a home network, which nobody outside can open; write the public one",
+  ]),
+  ...["8.8.8.8", "[2606:4700::1111]"].map((host) => [
+    { check: `https://${host}/press` }, "check: the address is a number and no name; write the site's name",
+  ]),
+  // What a refusal quotes of an address holds no key.
+  [{ check: "ftp://ada:secret@tidewell.example/a?key=secret" }, 'check: "ftp://...@tidewell.example/a?..." is no web address; write https://...'],
+  [{ check: "https://ada:se#cret@tidewell.example" }, 'check: "https://...@tidewell.example" is no web address; write https://...'],
+  [
+    { check: `tidewell.example/press?key=${"secret".repeat(50)}` },
+    "check holds a name of 310 characters, longer than the 255 a disk takes; give one with shorter names: press?...",
+  ],
+  [
+    { press: "https://tidewell.example/press.md?key=secret" },
+    `press takes a file of this computer, ${LOADS}: download it and give its path, not https://tidewell.example/press.md?...`,
+  ],
   // Paths: too long, in an address's form, a name no disk takes.
   [
     { press: `${"a/".repeat(2100)}b.md` },
@@ -170,15 +189,16 @@ const TAKEN = [
   ],
 ];
 
-// Calls whose words are given as texts, which build() reads with the readers of the
-// words. They are apart until those are built (fixtures/stand-ins.js reads them).
+// Calls whose words are given as texts, which build() reads with the readers of the words.
+// They are apart as the one with an embargo reads the clock, which the purity test stops.
 const TEXTS = [
   [{ press: "# Lanternfish One\n\nA lamp for bicycles.\n" }, { press: { text: "# Lanternfish One\n\nA lamp for bicycles.\n" } }],
   [{ press: "a.md", release: "# Out now\n\nIt is." }, { release: { text: "# Out now\n\nIt is." } }],
   [
-    { press: "a.md", embargo: "2027-03-03 08:00 Europe/Istanbul" },
-    { embargo: { day: "2027-03-03", time: "08:00", zone: "Europe/Istanbul" } },
+    { press: "a.md", embargo: "2099-03-03 08:00 Europe/Istanbul" },
+    { embargo: { day: "2099-03-03", time: "08:00", zone: "Europe/Istanbul" } },
   ],
+  [{ press: "a.md", embargo: "lifted" }, { embargo: { isLifted: true } }],
 ];
 
 // The words of a command line that give the same as an object of parameters.

@@ -1,9 +1,12 @@
 "use strict";
 
 // The hour before which nothing may be public (design 7), and every day in the words that
-// is still to come. Three steps, as build() may open nothing and ask no clock:
+// is still to come. Four steps, as build() may open nothing:
 //
-//   judgeEmbargo   the form of `embargo` alone: a day, an hour and a zone by the name of a place
+//   judgeEmbargo   the form of `embargo` alone: a day, an hour and a zone by the name of a place,
+//                  or "lifted" for the hour of an earlier kit that no longer counts
+//   judgeHour      what build() can tell by the clock and by the words of the call: an hour that
+//                  is none or long past, and a release that says it may go out at once
 //   placeEmbargo   the moment it is, by the zones of this computer, and what is over
 //   hoursOf        the words against it: an earlier kit under embargo that this call
 //                  forgets, the release's own line, days still to come, wrong weekdays
@@ -14,8 +17,9 @@
 const { fault, note } = require("./faults");
 const { realDay, said } = require("./call");
 const { days, monthYears, dayWords, dayTold, toCome, wrongWeekdays } = require("./days");
-const { wordsOf } = require("./pressmd");
-const { count, list, short } = require("./text");
+const { wordsOf, releaseWords } = require("./pressmd");
+const { folderOf } = require("./paths");
+const { count, list, namesUpTo, quoted, short, shown } = require("./text");
 const { DATED, PAST, OWN, heldIn, namesEmbargo, namesOtherDay, saysWhen } = require("./held");
 const { MEANT_IN_NAME } = require("./heldwords");
 const { atOnceIn, embargoWords, fold, opensWords, placeOf, tableLanguage } = require("./words");
@@ -34,12 +38,14 @@ const wrong = (words) => {
   throw new Error(words);
 };
 
-// "2027-03-03 08:00 Europe/Istanbul" as { day, time, zone }. What it throws follows
-// "embargo: ". Pure, as build() calls it: whether a clock has that hour is the next step's.
+// "2027-03-03 08:00 Europe/Istanbul" as { day, time, zone }, and "lifted" as { isLifted }. What it
+// throws follows "embargo: ". Pure, as build() calls it: whether a clock has that hour is the next
+// step's.
 function judgeEmbargo(given) {
   const text = String(given).trim();
+  if (/^lifted$/i.test(text)) return { isLifted: true };
   const parts = /^(\d{4}-\d{2}-\d{2})(?:T|\s{1,4})(\d{1,2})[:.](\d{2})(?::\d{2})?(?:\s{0,4}(\S.*))?$/i.exec(text);
-  if (!parts) wrong(`${said(text)} is no day with an hour and a place; write it as "2027-03-03 08:00 Europe/Istanbul"`);
+  if (!parts) wrong(`${said(text)} is no day with an hour and a place; write it as "2027-03-03 08:00 Europe/Istanbul", or as "lifted" where an earlier one was lifted`);
   const [, day, hour, minute, place = ""] = parts;
   const time = `${two(Number(hour))}:${minute}`;
   const how = `write it as "${day} ${time} Europe/Istanbul"`;
@@ -134,17 +140,43 @@ function runsStill(form, now) {
   return !moments.length || moments.at(-1) > now;
 }
 
-// The embargo of a call at its moment, as { embargo, faults, notes }.
-function placeEmbargo(form, { now, language, words, earlier = [], zones = process.versions.tz }) {
-  const refused = (why) => ({ embargo: null, faults: [fault(`embargo: ${why}`)], notes: [] });
+// The moments of an hour and the name of its zone, or `why` it can be no embargo. `isKnown` tells
+// whether an earlier kit was made under this very hour, which may be long past then.
+function momentOf(form, { now, isKnown }) {
   const zone = zoneNamed(form.zone);
-  if (!zone) return refused(`no zone is called ${said(form.zone)}; names are as Europe/Berlin, America/New_York or Asia/Tokyo`);
+  if (!zone) return { why: `no zone is called ${said(form.zone)}; names are as Europe/Berlin, America/New_York or Asia/Tokyo` };
   const { day: date, time } = form;
   const moments = momentsOf({ day: date, time, zone });
   if (!moments.length) {
     const how = "the clock is put forward over it; write an hour before or after";
-    return refused(`${time} does not exist on ${dayWords(date)} in ${placeOf(zone, "en").place}, as ${how}`);
+    return { why: `${time} does not exist on ${dayWords(date)} in ${placeOf(zone, "en").place}, as ${how}` };
   }
+  const ago = Math.floor((now - moments.at(-1)) / DAY);
+  if (ago > LONG_PAST && !isKnown(moments.at(-1))) {
+    const words = momentWords({ date, time, zone });
+    return { why: `${words} was ${count(ago, "day")} ago. Write the right year, or leave "embargo" out if there is none` };
+  }
+  return { why: "", zone, moments };
+}
+
+// The faults of an embargo that the words of a call tell by themselves, so that who asks build()
+// hears them before anything runs; the run asks them again. `release` is the release as it was
+// read, or null, and `before` whether an earlier kit is given, which can have had this hour.
+function judgeHour(form, { release, before, now = Date.now() }) {
+  const { why, zone, moments } = momentOf(form, { now, isKnown: () => before });
+  if (why) return [fault(`embargo: ${why}`)];
+  const lines = [];
+  if (release) releaseWords(release, (at, text) => text && lines.push({ what: RELEASE, at, text }));
+  const embargo = { date: form.day, time: form.time, zone, over: now >= moments.at(-1) };
+  return atOnce({ embargo, names: { release: "release.md" } }, lines);
+}
+
+// The embargo of a call at its moment, as { embargo, faults, notes }.
+function placeEmbargo(form, { now, language, words, earlier = [], zones = process.versions.tz }) {
+  const isKnown = (utc) => earlier.some(({ record }) => embargoOf(record)?.utc === utc);
+  const { why, zone, moments } = momentOf(form, { now, isKnown });
+  if (why) return { embargo: null, faults: [fault(`embargo: ${why}`)], notes: [] };
+  const { day: date, time } = form;
   const utc = moments[moments.length - 1];
   const iso = isoOf(utc);
   const { place, known } = placeOf(zone, language.tag);
@@ -167,9 +199,6 @@ function placeEmbargo(form, { now, language, words, earlier = [], zones = proces
     prefix: `embargoed-until-${date}-`,
   };
 
-  const ago = Math.floor((now - utc) / DAY);
-  if (ago > LONG_PAST && !earlier.some(({ record }) => embargoOf(record)?.utc === utc))
-    return refused(`${momentWords(embargo)} was ${count(ago, "day")} ago. Write the right year, or leave "embargo" out if there is none`);
   const notes = [];
   if (embargo.twice)
     notes.push(
@@ -179,7 +208,7 @@ function placeEmbargo(form, { now, language, words, earlier = [], zones = proces
           `The later one counts${utcWords(embargo)}.`,
       ),
     );
-  if (embargo.over) notes.push(note("first", `The embargo of ${momentWords(embargo)} is over: the clock here says ${clockWords(now)}.`));
+  if (embargo.over) notes.push(note("hold", `The embargo of ${momentWords(embargo)} is over: the clock here says ${clockWords(now)}.`));
   else {
     const old = agedZones(zones, now);
     if (old) notes.push(note("first", `The time zones of this Node are from ${old}; compare ${utcHour} UTC with a clock you trust.`));
@@ -217,6 +246,7 @@ function embargoOf(record) {
     return null;
   }
 }
+const isHeldNow = (record, now) => (embargoOf(record)?.utc ?? 0) > now;
 
 // ─── the words against the hour ───────────────────────────────────────────
 
@@ -232,9 +262,10 @@ function hoursOf(job) {
   };
   const inPress = pressLines(job, lines);
   // An embargo that was refused is told already, and is no missing one.
-  const isRefused = job.call.embargo && !job.embargo;
+  const isRefused = job.call.embargo && !job.embargo && !job.lifts;
+  if (job.lifts) notes.push(...liftNotes(job));
   if (!isRefused) {
-    faults.push(...forgotten(job));
+    take(forgotten(job));
     take(ownLines(job, lines));
     take(asideLines(job));
     take(inPress);
@@ -248,18 +279,65 @@ function hoursOf(job) {
   return { faults, notes };
 }
 
-// An earlier kit whose hour is still to come, and a call that knows nothing of it.
-function forgotten({ embargo, earlier = [], now }) {
-  if (embargo && !embargo.over) return [];
-  const [open] = earlier
-    .map(({ record }) => embargoOf(record))
-    .filter((one) => one && one.utc > now)
-    .sort((a, b) => b.utc - a.utc);
-  if (!open) return [];
+// The hours of earlier kits that are still to come, the latest first, each with the kits made
+// under it: [{ hour, kits }].
+function hoursAhead(earlier, now) {
+  const ahead = new Map();
+  for (const kit of earlier) {
+    if (!isHeldNow(kit.record, now)) continue;
+    const hour = embargoOf(kit.record);
+    if (!ahead.has(hour.utc)) ahead.set(hour.utc, { hour, kits: [] });
+    ahead.get(hour.utc).kits.push(kit);
+  }
+  return [...ahead.values()].sort((a, b) => b.hour.utc - a.hour.utc);
+}
+const KITS_NAMED = 10;
+const namesOf = (kits) => namesUpTo(kits.map(({ given }) => shown(folderOf(given))), KITS_NAMED, ["more kit"]);
+// What an earlier kit is of. Its record can be anybody's, so the name stands in a code span.
+const nameIn = ({ record }) => quoted(record.name, 60);
+const calledIn = (kit) => (typeof kit.record.name === "string" && kit.record.name.trim() ? `, of ${nameIn(kit)},` : "");
+const hourWords = (hour) => `${momentWords(hour)}${utcWords(hour)}`;
+const hourGiven = ({ date, time, zone }) => `"embargo": "${date} ${time} ${zone}"`;
+
+// An earlier kit whose hour is still to come, and a call that knows nothing of it: refused, as
+// what it makes is there to be uploaded. Where the call names an earlier kit with "before", its
+// words can be those of that one, so of the kits that only lie beside it is told. So it is of
+// those of nearly this name, which can be of another thing.
+function forgotten({ call, embargo, lifts, earlier = [], beside = [], now }) {
+  const nothing = { faults: [], notes: [] };
+  if (lifts || (embargo && !embargo.over)) return nothing;
+  const isTold = (kit) => Boolean(call.before && kit.isBeside);
   const here = embargo ? "the one in this call is over" : "this call has no embargo";
-  const add = `Add "embargo": "${open.date} ${open.time} ${open.zone}"`;
-  const words = `The earlier kit is under embargo until ${momentWords(open)}${utcWords(open)}, and ${here}. ${add}`;
-  return [fault(`${words}. If it was lifted, leave "before" out and give a folder of its own`)];
+  const [held] = hoursAhead(earlier.filter((kit) => !isTold(kit)), now);
+  if (held) {
+    const { hour, kits } = held;
+    const words = `The earlier kit in ${namesOf(kits.slice(0, 1))}${calledIn(kits[0])} is under embargo until ${hourWords(hour)}, and ${here}`;
+    const ask = 'Ask whether it was lifted; if it was, give "embargo": "lifted"';
+    return { ...nothing, faults: [fault(`${words}. Add ${hourGiven(hour)}. ${ask}`)] };
+  }
+  const notes = hoursAhead(earlier.filter(isTold), now).map(({ hour, kits }) => {
+    const [kit, are] = kits.length > 1 ? ["kits", "are"] : ["kit", "is"];
+    const words = `The earlier ${kit} of this name in ${namesOf(kits)} ${are} under embargo until ${hourWords(hour)}, and ${here}`;
+    return note("hold", `${words}: if what is new there stands in this kit too, upload nothing and give ${hourGiven(hour)}.`);
+  });
+  const near = hoursAhead(beside.filter(({ isNear }) => isNear), now).map(({ hour, kits }) => {
+    const [begins, are] = kits.length > 1 ? ["Kits of nearly this name,", "are"] : ["A kit of nearly this name,", "is"];
+    const all = namesUpTo(kits.map((kit) => `${nameIn(kit)} in ${shown(kit.given)}`), KITS_NAMED, ["more kit"]);
+    const words = `${begins} ${all}, ${are} under embargo until ${hourWords(hour)}, and ${here}`;
+    return note("hold", `${words}: if one is of the same thing as this kit, upload nothing and give ${hourGiven(hour)}.`);
+  });
+  return { ...nothing, notes: [...notes, ...near] };
+}
+
+// What a call with "lifted" lifts: each hour of an earlier kit that is still to come. Nobody can
+// take back what goes online now, so this stands before all else.
+function liftNotes({ earlier = [], now }) {
+  const ahead = hoursAhead(earlier, now);
+  if (!ahead.length)
+    return [note("first", 'Nothing was lifted by "embargo": "lifted": no earlier kit of the same thing that this run knows of has an hour still to come.')];
+  return ahead.map(({ hour, kits }) =>
+    note("lifted", `This call lifts the embargo until ${hourWords(hour)}, under which ${namesOf(kits)} ${kits.length > 1 ? "were" : "was"} made. ` +
+      `That hour is not over: the clock here says ${clockWords(now)}.`));
 }
 
 // A line that says when the release may go out: with a word for it, or "For release on
@@ -340,10 +418,13 @@ function besideCall(says, text, isOver, embargo) {
   if (isOver || !said.length) return {};
   return { fault: `${both}, which is over. Give the hour that is right as "embargo", or take that line out` };
 }
+// What such a line is refused with where no hour of the call stands beside it.
 const NO_EMBARGO = 'and the call has no embargo: give "embargo" with day, hour and place, or take that line out';
+const LIFTED = "and this call says that the embargo was lifted: take that line out";
+const withoutHour = ({ lifts }) => (lifts ? LIFTED : NO_EMBARGO);
 
 // What the release itself says of an embargo: against the call's hour, and where there is none.
-function ownLines({ embargo, release, now, names }, lines) {
+function ownLines({ embargo, lifts, release, now, names }, lines) {
   const faults = [];
   const notes = [];
   if (!release) return { faults, notes };
@@ -354,20 +435,21 @@ function ownLines({ embargo, release, now, names }, lines) {
     const old =
       `Your release still ${begins ? "begins" : "says"} ${line}, which now stands on a public page. ` +
       `Take that line out of ${names.release} and make the call again.`;
-    if (!embargo && isOver) notes.push(note("first", old, place));
-    else if (!embargo) faults.push(fault(`The release says ${line} ${NO_EMBARGO}`, place));
+    if (!embargo && isOver) notes.push(note("hold", old, place));
+    else if (!embargo) faults.push(fault(`The release says ${line} ${withoutHour({ lifts })}`, place));
     else {
       const beside = besideCall(`The release says ${line}`, text, isOver, embargo);
       if (beside.fault) faults.push(fault(beside.fault, place));
-      else if (embargo.over) notes.push(note("first", old, place));
-      else if (beside.question) notes.push(note("first", beside.question, place));
+      else if (embargo.over) notes.push(note("hold", old, place));
+      else if (beside.question) notes.push(note("hold", beside.question, place));
     }
   }
   if (!embargo)
     for (const { text, at, name } of doubtful) {
       const says = name ? "speaks of an embargo" : "says of something that it has to wait";
-      const words = `The release ${says}: "${short(text, 200)}". If this release is meant, give "embargo".`;
-      notes.push(note("first", words, { file: names.release, line: at }));
+      const what = lifts ? "If this release is meant, take that out." : 'If this release is meant, give "embargo".';
+      const words = `The release ${says}: "${short(text, 200)}". ${what}`;
+      notes.push(note("hold", words, { file: names.release, line: at }));
     }
   return { faults, notes };
 }
@@ -375,7 +457,7 @@ function ownLines({ embargo, release, now, names }, lines) {
 // The sentence, a heading, a text or the terms of press.md that hold themselves back: these words
 // go out with the page as a release's do, so they are read against the call as a release's are.
 // `lines` are the ones that are told here.
-function pressLines({ embargo, now }, all) {
+function pressLines({ embargo, lifts, now }, all) {
   const [faults, notes, lines] = [[], [], new Set()];
   for (const line of all.filter(({ holds }) => holds)) {
     const { what, file, at } = line;
@@ -383,9 +465,9 @@ function pressLines({ embargo, now }, all) {
     if (!found || found.level < DATED || (what === THE_NAME && !isMeantIn(line.text, found))) continue;
     const text = line.text.length > 200 ? found.text : line.text;
     const says = `${what.replace(/^the/, "The")} ${what === "the terms" ? "say" : "says"} "${short(text, 200)}"`;
-    const beside = embargo ? besideCall(says, text, isPast(text, now), embargo) : { fault: `${says} ${NO_EMBARGO}` };
+    const beside = embargo ? besideCall(says, text, isPast(text, now), embargo) : { fault: `${says} ${withoutHour({ lifts })}` };
     if (beside.fault) faults.push(fault(beside.fault, { file, line: at }));
-    if (beside.question) notes.push(note("first", beside.question, { file, line: at }));
+    if (beside.question) notes.push(note("hold", beside.question, { file, line: at }));
     if (beside.fault || beside.question) lines.add(line);
   }
   return { faults, notes, lines };
@@ -397,9 +479,11 @@ const isMeantIn = (text, { name, when }) => !name || when || MEANT_IN_NAME.test(
 
 // An embargo among the words that are left out unseen, the settings of another tool or a
 // remark: nobody would see that it was meant. Such a line is told by its place alone.
-function asideLines({ embargo, press, release, now, names }) {
+function asideLines({ embargo, lifts, press, release, now, names }) {
   const faults = [];
   const notes = [];
+  // It goes out nowhere, so nothing is to be done about it once the hour is lifted.
+  if (lifts) return { faults, notes };
   const of = (one, file) => (one && one.aside ? one.aside.map((line) => ({ ...line, file })) : []);
   const all = [...of(press, names.press), ...of(release, names.release)];
   for (const { where, text: whole, at, file } of all) {
@@ -409,10 +493,10 @@ function asideLines({ embargo, press, release, now, names }) {
     const isSure = level >= DATED;
     if (embargo) {
       if (isSure && !embargo.over && differsFrom(text, daysOf(text), embargo))
-        notes.push(note("first", `In ${file} ${stands}, and it names another day or hour than this call. Which is right?`, place));
+        notes.push(note("hold", `In ${file} ${stands}, and it names another day or hour than this call. Which is right?`, place));
     } else if (isSure)
       faults.push(fault(`${stands}, and the call has none: give "embargo" with day, hour and place, or take that line out`, place));
-    else if (name && !isPast(text, now)) notes.push(note("first", `In ${file} ${stands}. If this kit is meant, give "embargo".`, place));
+    else if (name && !isPast(text, now)) notes.push(note("hold", `In ${file} ${stands}. If this kit is meant, give "embargo".`, place));
   }
   return { faults, notes };
 }
@@ -449,7 +533,7 @@ const placesOf = (lines) => [...new Set(lines.map(({ what }) => what))];
 
 // Words outside the release that speak of an embargo where they go out with the page. Where
 // the call has none, that is among the first lines, as the kit made is one to upload.
-function embargoesIn(lines, { embargo, now }) {
+function embargoesIn(lines, { embargo, lifts, now }) {
   const isOver = (text) => isPast(text, now);
   return lines.flatMap(({ what, file, at, text }) => {
     const found = heldIn(text, { isOver });
@@ -458,9 +542,9 @@ function embargoesIn(lines, { embargo, now }) {
       ? ["An embargo is spoken of", "it still runs"]
       : ["Words that hold a text back stand", "they are meant"];
     const place = { file, line: at };
-    if (embargo) return [note("days", `${about} in ${what}, and those words go out as they are.`, place)];
+    if (embargo || lifts) return [note("days", `${about} in ${what}, and those words go out as they are.`, place)];
     const ask = `if ${says}, give "embargo" and upload nothing.`;
-    return [note("first", `${about} in ${what}, and this call has ${found.name ? "none" : "no embargo"}: ${ask}`, place)];
+    return [note("hold", `${about} in ${what}, and this call has ${found.name ? "none" : "no embargo"}: ${ask}`, place)];
   });
 }
 
@@ -514,4 +598,4 @@ function dayNote(told, { day, wasHour, lines }, { runs, isFirst }) {
   return note("days", `${stands} ${ask} "embargo": "${example}".`, at);
 }
 
-module.exports = { judgeEmbargo, placeEmbargo, runsStill, hoursOf, embargoOf, embargoesIn, daysIn, clockWords, momentWords, utcWords };
+module.exports = { judgeEmbargo, judgeHour, placeEmbargo, runsStill, hoursOf, embargoOf, isHeldNow, embargoesIn, daysIn, clockWords, momentWords, utcWords };

@@ -15,6 +15,12 @@ const { Faults, fault, note, refusal, gather, stopAt, oneLine, asList } = requir
 const { spellingAt, paramsForm, takeParams, removedWords, cut, cutJson } = require("./lib/params");
 const { givenFaults, startRefusal, diskFaults, defaultRefusal, defaultName, defaultCheckName, rootName } = require("./lib/paths");
 const { shown, terminal, toJson, list } = require("./lib/text");
+const { withoutKeys } = require("./lib/keys");
+// What build() judges words with is read here, as build() itself opens nothing.
+const { readPress } = require("./lib/pressmd");
+const { readRelease } = require("./lib/releasemd");
+const { judgeEmbargo, judgeHour } = require("./lib/embargo");
+const { languageOf, untold } = require("./lib/language");
 
 const USAGE = `Usage: easypresskit <press.md> [options]
        easypresskit --check <address or folder> [--out <dir>] [--json]
@@ -38,12 +44,17 @@ Options for a kit:
   --embargo <when>    day, hour and the place whose clock counts, as
                       "2027-03-03 08:00 Europe/Istanbul", or UTC for the
                       place. Until then no folder to upload is made, but
-                      embargoed/, for people who agreed to wait
+                      embargoed/, for people who agreed to wait. Without it
+                      a run is refused while the kit of --before, or without
+                      that a kit of the same name in a folder beside, has an
+                      hour to come. "lifted" makes the folder to upload where
+                      that embargo was lifted before its hour
   --brand <dir>       an easybrandkit folder, or its brand.json: the colors,
                       the logo, and the pages of the site, which the facts
                       are held against (default: black on white)
   --fonts <dir>       an easyfontkit folder or its fonts.css (default: the
-                      system's font)
+                      system's font, which is right where the site uses fonts
+                      every computer has)
   --files <place>     a file or a folder where the pictures, logos and the
                       film that press.md names are; can be given up to 60
                       times (default: the folder of press.md, for a text the
@@ -95,8 +106,8 @@ written; 1 a failure, or a check that found something to fix or read the page
 only in part. Needs Node 22 or newer, and for a kit Chrome 133 or newer, or a
 Chromium, Edge or Brave of the same age. Set CHROME_PATH to pick one, as a
 whole path or a name on PATH. Making a kit loads nothing from an address and
-sends nothing. A check loads the page named and the files on it, and nothing
-else.`;
+sends nothing. A check loads the page named, the press page a home page leads
+to and the first 64 KB of up to 60 files there, and nothing else.`;
 
 // Each option by its flag's name without the two dashes, as the parameters name it
 // too. press.md is the one word of the command line that is no option.
@@ -240,15 +251,22 @@ function buildMake(r, call, faults) {
     judge(faults, name, () => (call[name === "as-of" ? "asOf" : name] = one(short(r.raw.get(name)))));
   }
   if (r.raw.has("embargo")) {
-    judge(faults, "embargo", () => (call.embargo = require("./lib/embargo").judgeEmbargo(short(r.raw.get("embargo")))));
+    judge(faults, "embargo", () => (call.embargo = judgeEmbargo(short(r.raw.get("embargo")))));
   }
   call.press = textOrFile(r.press[0], "press.md", faults, (text) => {
-    const read = require("./lib/pressmd").readPress(text, { file: "press.md" });
+    const read = readPress(text, { file: "press.md" });
+    const { press } = read;
+    if (press.name && !call.lang && !r.raw.has("lang") && !languageOf(press.words, press.headings)) read.faults.push(fault(untold("press.md")));
     // `needs`: what is missing where no release tells it either.
     return read.needs && !r.raw.has("release") ? { faults: [...read.faults, read.needs] } : read;
   });
-  call.release = textOrFile(r.raw.get("release"), "release.md", faults, (text) =>
-    require("./lib/releasemd").readRelease(text, { file: "release.md" }));
+  let release = null;
+  call.release = textOrFile(r.raw.get("release"), "release.md", faults, (text) => {
+    const read = readRelease(text, { file: "release.md" });
+    ({ release } = read);
+    return read;
+  });
+  if (call.embargo && !call.embargo.isLifted) faults.push(...judgeHour(call.embargo, { release, before: call.before !== null }));
 }
 
 // A value, or each of a list, no longer than any that is right: no pattern reads one of 60 MB.
@@ -295,12 +313,13 @@ const parse = (argv) => build(readArgv(argv));
 // file's, asked for as it is needed, so that loading this one starts and opens nothing.
 // All of them fill one `job`. Whatever has to be put right in the call, the words and the
 // files is told in one answer, so a step whose faults are known goes on to the next.
-async function make(call, log) {
+async function make(call, { log, piped }) {
   const folder = require("./lib/folder");
   const now = Date.now();
-  const job = { call, log, now, version, asOf: call.asOf || localDay(now), notes: [], faults: [] };
+  const job = { call, log, piped, now, version, asOf: call.asOf || localDay(now), notes: [], faults: [] };
   // After its hour a kit may take the place of one that is online.
-  const runs = call.embargo !== null && require("./lib/embargo").runsStill(call.embargo, now);
+  const { runsStill } = require("./lib/embargo");
+  const runs = call.embargo !== null && !call.embargo.isLifted && runsStill(call.embargo, now);
   const about = { files: filesOf(call), embargo: runs };
   if (call.out !== null) job.plan = await gather(job, () => folder.choose(call.out, about));
   await readWords(job);
@@ -331,7 +350,8 @@ function localDay(now) {
   return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`;
 }
 
-// gather() for a step that gives { faults, notes } beside what it found.
+// gather() for a step that gives { faults, notes } beside what it found, or null where it
+// stopped at a fault: whoever reads on stands that, so that all faults are told together.
 async function take(job, step) {
   const found = await gather(job, step);
   if (!found) return null;
@@ -343,7 +363,11 @@ async function take(job, step) {
 // 3. The words. What press.md is called in the answer is the name it was given by.
 async function readWords(job) {
   const { call, log } = job;
-  const nameOf = (what) => (call[what].file === undefined ? `${what}.md` : shown(cut(path.basename(call[what].file), 80)));
+  // What is no file here can be an address, and its name a key.
+  const nameOf = (what) => {
+    const { file } = call[what];
+    return file === undefined ? `${what}.md` : shown(cut(path.basename(fs.existsSync(file) ? file : withoutKeys(file)), 80));
+  };
   job.names = { press: nameOf("press"), release: call.release && nameOf("release") };
   // What was given as words, as it was written: a file that is made may hold these addresses.
   job.texts = [];
@@ -383,7 +407,7 @@ const HOW_IT_IS = {
   press: 'Write it first: "# " and the name, one sentence, then the parts, each under "## "',
   release: "Write it first, or give the text itself",
 };
-const missingFile = (file, what) => `There is no file "${shown(cut(file))}". ${HOW_IT_IS[what]}`;
+const missingFile = (file, what) => `There is no file "${shown(cut(withoutKeys(file)))}". ${HOW_IT_IS[what]}`;
 
 async function inThread(file, reader, text, called) {
   try {
@@ -397,11 +421,10 @@ async function inThread(file, reader, text, called) {
 // The language, by the call or from the words, and with it the page's own words.
 function tellLanguage(job) {
   const { call, press } = job;
-  const { languageOf } = require("./lib/language");
   const { pageWords } = require("./lib/words");
   const { direction } = require("./lib/text");
   const told = call.lang ? { language: call.lang, by: "lang" } : languageOf(press.words, press.headings);
-  if (!told) job.faults.push(fault(`The language of ${job.names.press} cannot be told for sure. Add "lang", such as "en" or "de".`));
+  if (!told) job.faults.push(fault(untold(job.names.press)));
   job.language = { tag: told ? told.language : "en", by: told ? told.by : "" };
   job.rtl = direction([press.words], job.language.tag) === "rtl";
   // The start of every file's name.
@@ -422,22 +445,26 @@ function defaultPlan(root, about) {
   return require("./lib/folder").byDefault(name, about);
 }
 
-// The earlier kits this run can know of: the one of `before`, the one it replaces and
-// those whose names made it take another; then the embargo, against each of them and
-// against the words.
+// The earlier kits this run can know of: the one of `before`, the one it replaces and those
+// that lie beside its folder; then the embargo, against each of them and against the words.
 async function judgeHours(job) {
-  const { call } = job;
-  const plan = job.plan || { earlier: null, passed: [] };
+  const { call, plan } = job;
   const { readBefore } = require("./lib/compare");
-  const { placeEmbargo, hoursOf } = require("./lib/embargo");
-  const replaced = plan.earlier && { given: plan.given, record: plan.earlier.record };
+  const { folderOf } = require("./lib/paths");
+  const { kitsBeside, leftOut } = require("./lib/beside");
+  const { placeEmbargo, hoursOf, isHeldNow } = require("./lib/embargo");
+  const replaced = plan && plan.earlier && { given: plan.given, record: plan.earlier.record };
   job.before = call.before === null ? replaced : await gather(job, () => readBefore(call.before));
   keepNames(job, replaced);
-  const earlier = [job.before, replaced, ...plan.passed].filter(Boolean);
-  job.earlier = earlier;
-  const placed = call.embargo && (await take(job, () => placeEmbargo(call.embargo, { ...job, earlier })));
+  const beside = plan ? kitsBeside(plan.given, job.press.name, call.before === null ? [] : [folderOf(call.before)]) : { kits: [], all: 0 };
+  job.beside = beside.kits;
+  if (leftOut(beside)) job.notes.push(note("hold", leftOut(beside)));
+  const held = job.beside.filter(({ record, isNear }) => !isNear && isHeldNow(record, job.now));
+  job.earlier = [job.before, ...(replaced === job.before ? [] : [replaced]), ...held].filter(Boolean);
+  job.lifts = Boolean(call.embargo && call.embargo.isLifted);
+  const placed = call.embargo && !job.lifts && (await take(job, () => placeEmbargo(call.embargo, job)));
   job.embargo = placed ? placed.embargo : null;
-  await take(job, () => hoursOf({ ...job, earlier }));
+  await take(job, () => hoursOf(job));
 }
 
 // The files keep the names an earlier kit gave them, so that links to them live on, and what is
@@ -458,7 +485,9 @@ function keepNames(job, replaced) {
 // 4. What is given beside the words.
 async function readGiven(job) {
   const { call } = job;
-  job.brand = await take(job, () => require("./lib/brand").readBrand(call.brand));
+  const { readBrand } = require("./lib/brand");
+  // What reads on goes by a kit without a brand where this one had a fault, which is told.
+  job.brand = (await take(job, () => readBrand(call.brand))) || readBrand(null);
   job.site = await take(job, () => require("./lib/facts").readSite(call.brand));
   job.fonts = await take(job, () => require("./lib/fonts").readFonts(call.fonts, { brand: job.brand }));
 }
@@ -497,9 +526,10 @@ function refuseNoFolder(given) {
   if (there && there.isDirectory()) return;
   const why = there && there.isSymbolicLink() ? "is a link, which is not followed; give the folder it leads to" :
     there ? "is no folder; give the folder the page lies in" : "is no folder here; an address begins with https://";
-  throw refusal(`"${shown(cut(given))}" ${why}`);
+  // The name of what is there is one, and any other value may be meant as an address.
+  throw refusal(`"${shown(cut(withoutKeys(given, { isAddress: !there })))}" ${why}`);
 }
-async function checkPage(call, log) {
+async function checkPage(call, { log, piped }) {
   const folder = require("./lib/folder");
   const { readPlace, writtenOf, answerOf } = require("./lib/check");
   const { check } = call;
@@ -515,7 +545,7 @@ async function checkPage(call, log) {
   } catch (err) {
     throw folder.fail(run, err);
   }
-  return { answer: answerOf(found, { dir: run.given, said: run.said }), code: found.toFix.length || found.inPart ? 1 : 0 };
+  return { answer: answerOf(found, { dir: run.given, said: run.said, piped }), code: found.toFix.length || found.inPart ? 1 : 0 };
 }
 
 // ─── the program ──────────────────────────────────────────────────────────
@@ -564,7 +594,9 @@ async function main() {
   const log = json ? () => {} : (words) => process.stderr.write(`${words}...\n`);
   try {
     stopAt(diskFaults(call).map((words) => fault(words)));
-    const { answer, code } = await (call.use === "check" ? checkPage : make)(call, log);
+    // How the call came decides what the answer says of the next one.
+    const piped = Boolean(form) && form.flag === "--params" && form.value === "-";
+    const { answer, code } = await (call.use === "check" ? checkPage : make)(call, { log, piped });
     process.stdout.write(json ? `${toJson({ ok: true, ...answer.json }, 2)}\n` : `${terminal(answer.text)}\n`);
     process.exitCode = code;
   } catch (err) {

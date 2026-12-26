@@ -39,10 +39,15 @@ test("an embargo is a day, an hour and the name of a place, in the few ways thes
   for (const given of ["2027-03-03 08:00 UTC", "2027-03-03T08:00Z", "2027-03-03 08:00 utc"]) assert.equal(judgeEmbargo(given).zone, "UTC");
 });
 
+test("the hour of an earlier kit that was lifted is said by one word", () => {
+  for (const given of ["lifted", " Lifted "]) assert.deepEqual(judgeEmbargo(given), { isLifted: true });
+  assert.match(refused("lifted 2027-03-03"), /is no day with an hour and a place/);
+});
+
 test("what is no such hour is refused with the words to write", () => {
   const like = 'write it as "2027-03-03 08:00 Europe/Istanbul"';
   assert.equal(refused("2027-03-03 08:00"), `the zone is missing, and 08:00 is another hour in every country; ${like}`);
-  assert.equal(refused("3 March, 8 am"), `"3 March, 8 am" is no day with an hour and a place; ${like}`);
+  assert.equal(refused("3 March, 8 am"), `"3 March, 8 am" is no day with an hour and a place; ${like}, or as "lifted" where an earlier one was lifted`);
   for (const given of ["2027-03-03", "08:00 Europe/Istanbul", "", "tomorrow"])
     assert.match(refused(given), /is no day with an hour and a place/);
   for (const zone of ["CET", "EST", "+03:00", "GMT+1", "Etc/GMT+5", "Istanbul time", "GMT"])

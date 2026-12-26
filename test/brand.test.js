@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
-const { dir, LIB } = require("./helpers");
+const { dir, LIB, withParams } = require("./helpers");
 const { at, firm } = require("./firms");
 const { readBrand, themeOf } = require(path.join(LIB, "brand"));
 const { contrast } = require(path.join(LIB, "color"));
@@ -24,6 +24,25 @@ function folder(files) {
   return place;
 }
 const wordsOf = ({ faults }) => faults.map(({ words }) => words);
+
+test("a brand folder that cannot be read ends the run with its own words, beside the other faults of the call", () => {
+  const press = path.join(dir, "of-brand.md");
+  fs.writeFileSync(press, "# Lanternfish One\n\nA light.\n\n## Facts\n\n- Price: 89 euros\n\n## Pictures\n\n![A light](gone.jpg)\n");
+  const large = " ".repeat(4 * 1024 * 1024 + 1);
+  for (const [files, words] of [
+    [{ "brand.json": `{}${large}` }, /brand\.json: it holds more, and a brand\.json may hold 4 MiB/],
+    [{ "brand.json": "{}", "_brand.yml": large }, /_brand\.yml: it holds more, and a _brand\.yml may hold 4 MiB/],
+    [{ "brand.json": "[1]" }, /brand\.json holds no brand; give the folder easybrandkit made/],
+    [{ "brand.json": "{,}" }, /brand\.json: it is not JSON/],
+    [{ "brand.json": Buffer.from([0xff, 0xfe, 0x20]).toString("latin1") + "\ud800" }, /brand\.json: it is not/],
+  ]) {
+    const run = withParams({ press, brand: folder(files), lang: "en", out: "of-brand" });
+    assert.equal(run.status, 2, run.stderr);
+    assert.match(run.stderr, words);
+    assert.match(run.stderr, /gone\.jpg is not beside/);
+    assert.doesNotMatch(run.stderr, /Cannot read properties| of null/);
+  }
+});
 
 test("a brand folder gives its name, site, fonts, colors and drawn logos, given by itself or by a file of it", () => {
   const place = at("lanternfish", "brand");

@@ -4,8 +4,8 @@
 // name it has from then on (design 4 and 5), one after the other, so that no more than one is
 // held at a time. What each cleaner says of its file is gathered for the answer.
 
-const { note, gather } = require("./faults");
-const { openPictures } = require("./page-pictures");
+const { note, refusal, gather, stopAt } = require("./faults");
+const { openPictures, TOGETHER } = require("./page-pictures");
 const { cleanPicture, isDrawn } = require("./pictures");
 const { cleanLogo } = require("./logos");
 const { cleanFilm, readClean, filmFault } = require("./film");
@@ -13,7 +13,7 @@ const { embargoesIn, daysIn } = require("./embargo");
 const { keepsName, productOf } = require("./compare");
 const { freeName } = require("./paths");
 const { wordsOf } = require("./pressmd");
-const { slug, quoted, list } = require("./text");
+const { slug, quoted, list, count } = require("./text");
 const { plain } = require("./inline");
 
 const PIECE = 16 * 1024 * 1024;
@@ -124,6 +124,7 @@ async function takePictures(job, desk) {
   const taken = [];
   for (const [at, one] of pictures.entries()) {
     job.log(`Cleaning picture ${at + 1} of ${pictures.length}`);
+    job.isAt = `picture ${at + 1} of ${pictures.length}, ${one.called}`;
     taken.push(await gather(job, () => takePicture(job, desk, one)));
   }
   const all = taken.filter(Boolean);
@@ -150,30 +151,54 @@ async function takeLogo(job, desk, one) {
   put(job, `logos/${file}`, bytes, { source: one.source, width: Math.round(w), height: Math.round(h), alt: one.caption });
   const large = png && { file: `${stem}.png`, w: png.w, h: png.h };
   if (large) put(job, `logos/${large.file}`, png.bytes, { of: `${job.web}/logos/${file}`, width: png.w, height: png.h });
-  const { on, ground, label, ext, ink, left, right } = clean;
+  const { on, ground, label, ext, ink, left, right, drawn = null } = clean;
   const caption = toldOf(one.caption, job.press.name);
   const words = { caption, said: one.caption, fromBrand: one.fromBrand, source: one.source, kind: clean.kind, called: one.called };
-  return { file, w, h, on, ground, label, ext, ink, left, right, bytes, png: large, ...words };
+  return { file, w, h, on, ground, label, ext, ink, left, right, bytes, drawn, png: large, ...words };
 }
 
-// A logo of the brand's folder that cannot be taken is left out, as nobody named it.
-async function leaveOut(job, one, step) {
-  if (!one.fromBrand) return gather(job, step);
+// A logo of the brand's folder that cannot be taken is left out, as nobody named it. One that
+// was too slow is the last that is looked at: the run ends with it, or with the brand's is left
+// with those before it, and `behind` it are those that nobody looks at then.
+async function leaveOut(job, one, behind, step) {
   try {
     return await step();
   } catch (err) {
     if (!err.faults) throw err;
+    job.isSlow = Boolean(err.slow);
+    if (!one.fromBrand) {
+      job.faults.push(...err.faults);
+      if (err.slow) stopAt(job.faults);
+      return null;
+    }
     const words = err.faults.map((each) => each.words.replace(one.called, `${one.called} of the brand's folder`)).join("; ");
-    job.notes.push(note("ask", `${words}. It was left out.`, { once: true }));
+    const [were, them] = behind.length > 1 ? ["were", "them"] : ["was", "it"];
+    const rest = err.slow && behind.length
+      ? `, and ${list(behind.map(({ called }) => called))} behind it ${were} not looked at; name ${them} under "## Logos" to have ${them}`
+      : "";
+    job.notes.push(note("ask", `${words}. It was left out${rest}.`, { once: true }));
     return null;
   }
 }
 
-async function takeLogos(job, desk) {
+// The drawings of a call have DRAWINGS ms together, as one of them can take several steps of
+// STEP_MS and none is worth more: a plain logo takes under a second.
+const DRAWINGS = 120_000;
+async function takeLogos(job, whole, { time = DRAWINGS } = {}) {
+  const ends = performance.now() + time;
+  const desk = { ...whole, within: (ms, work) => whole.within(Math.max(1, Math.min(ms, ends - performance.now())), work) };
+  // One that began late is not the slow one, so that is said another way.
+  const tooLongTogether = ({ called }) => (err) => {
+    if (!err.slow || !job.logos.length || performance.now() < ends) throw err;
+    const words = `the drawings took more than ${time / 1000} seconds together, and the run was at ${called}; save them simpler, or give them as PNGs`;
+    throw Object.assign(refusal(words), { slow: true });
+  };
   job.logos = [];
-  for (const one of job.found.logos) {
+  for (const [at, one] of job.found.logos.entries()) {
+    if (job.isSlow) break;
     job.log(`Cleaning ${one.called}`);
-    const logo = await leaveOut(job, one, () => takeLogo(job, desk, one));
+    job.isAt = `the logo ${one.called}`;
+    const logo = await leaveOut(job, one, job.found.logos.slice(at + 1), () => takeLogo(job, desk, one).catch(tooLongTogether(one)));
     if (logo) job.logos.push(logo);
   }
 }
@@ -186,6 +211,7 @@ async function takeFilm(job, desk) {
   const one = job.found.film;
   if (!one) return;
   job.log(`Cleaning ${one.called}`);
+  job.isAt = `the film ${one.called}`;
   const clean = await gather(job, () => cleanFilm(desk, one));
   if (!clean) return;
   job.notes.push(...clean.notes);
@@ -211,21 +237,28 @@ async function writeFilm(job, name, clean) {
 
 // ─── all of them ──────────────────────────────────────────────────────────
 
+const tookTooLong = ({ isAt }, time) =>
+  `the pictures, logos and the film took more than ${count(Math.round(time / 60_000), "minute")} together, and the run was at ${isAt}. ` +
+  "Give fewer or smaller ones, or run again once the computer is less busy";
+
 // Fills job.pictures, job.portraits, job.logos and job.film, job.went with the kinds of what
-// each file held, and job.about with what presskit.json says of each.
-async function takeFiles(job) {
+// each file held, and job.about with what presskit.json says of each. All of them get `time` ms
+// together, and then the run ends with what it was at.
+async function takeFiles(job, { time = TOGETHER } = {}) {
   const said = wordsOf(job.press, job.release, job.names).map(({ text }) => text);
   // The old name of the product is nobody who wanted to be out of the kit.
   const wordsNow = [...said, productOf(job.before)].join("\n");
   Object.assign(job, { about: new Map(), went: [], usedNames: namesTaken(job), wordsNow });
-  const desk = await openPictures(job.studio);
+  const desk = await openPictures(job.studio, { time });
   try {
     await takePictures(job, desk);
     await takeLogos(job, desk);
     await takeFilm(job, desk);
+  } catch (err) {
+    throw err.outOfTime ? new Error(tookTooLong(job, time)) : err;
   } finally {
     await desk.close();
   }
 }
 
-module.exports = { takeFiles, put };
+module.exports = { takeFiles, takeLogos, put };

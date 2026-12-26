@@ -17,6 +17,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { cut } = require("./params");
 const { slug } = require("./text");
+const { withoutKeys } = require("./keys");
 
 const PATH_MOST = 4095;
 // The most characters of a name given in a path.
@@ -50,9 +51,13 @@ const BOUNDS = {
   },
 };
 
+// A value as a refusal quotes it: an address, which is no path of this computer, without what
+// can be a key in it. What a check is given may be meant as one also where it has no "https://".
+const quotedValue = (label, value) => cut(withoutKeys(value, { isAddress: label === "check" }));
+
 const pastBound = (label, value, n, { most, what, why }) =>
   `${label}: ${what} may have a whole path of ${most} bytes at most, ${why}; give one with a shorter path, ` +
-  `as this one has ${n}: ${cut(value)}`;
+  `as this one has ${n}: ${quotedValue(label, value)}`;
 
 // Why `value` as it is given is past its bound before it is read as a path, or "":
 // a value of 60 MB is refused so, with no whole path made of it.
@@ -72,10 +77,10 @@ function refusal(label, value, bound) {
   if (early) return early;
   if (String(value).includes("\0")) return `${label} holds a NUL character, which no file's name has`;
   if (bound.makes && ADDRESS.test(value))
-    return `${label} takes a folder of this computer, as nothing is put online here, not ${cut(value)}`;
+    return `${label} takes a folder of this computer, as nothing is put online here, not ${quotedValue(label, value)}`;
   if (ADDRESS.test(value)) {
     const instead = INSTEAD[label] || "download it and give its path";
-    return `${label} takes ${bound.what} of this computer, and making a kit loads nothing from an address: ${instead}, not ${cut(value)}`;
+    return `${label} takes ${bound.what} of this computer, and making a kit loads nothing from an address: ${instead}, not ${quotedValue(label, value)}`;
   }
   // A name ends at the system's own separator: on Linux and macOS a \ is a letter
   // of it.
@@ -84,7 +89,7 @@ function refusal(label, value, bound) {
     .find((part) => part.length > NAME_MOST);
   if (!name) return "";
   const more = `longer than the ${NAME_MOST} a disk takes; give one with shorter names`;
-  return `${label} holds a name of ${name.length} characters, ${more}: ${cut(name)}`;
+  return `${label} holds a name of ${name.length} characters, ${more}: ${quotedValue(label, name)}`;
 }
 
 // Why the disk of the path `value` does not take it, or "": the whole path, with
@@ -113,14 +118,14 @@ function longForDisk(label, value, { own = 0, makes = false }) {
   const rest = size + own - bytes(at);
   if (past(`${at}${`${path.sep}a`.repeat(rest >> 1)}${"a".repeat(rest % 2)}`)) {
     const more = own ? `, ${size + own} with what a run ${makes ? "makes" : "reads"} in it` : "";
-    return `${label} is ${size} bytes as a whole path${more}, longer than the system takes; give one with a shorter path: ${cut(value)}`;
+    return `${label} is ${size} bytes as a whole path${more}, longer than the system takes; give one with a shorter path: ${quotedValue(label, value)}`;
   }
   // A folder a run makes is made on that disk with every name in it. A file it
   // reads can be on another, as one that is not mounted now, so the first name that
   // is not there says all there is: the file is not there.
   const name = (makes ? names : names.slice(0, 1)).find((each) => past(path.join(at, each)));
   if (name === undefined) return "";
-  return `${label} holds a name of ${bytes(name)} bytes, longer than its disk takes; give one with shorter names: ${cut(name)}`;
+  return `${label} holds a name of ${bytes(name)} bytes, longer than its disk takes; give one with shorter names: ${quotedValue(label, name)}`;
 }
 
 // The paths of a call as build() makes it, each with its label and its bound.
@@ -201,6 +206,8 @@ function rootIn(record) {
   const root = zip[1] || "press";
   return root.length <= ROOT_LETTERS ? root : "";
 }
+// Where an earlier kit lies, which is given by its folder or by the presskit.json in it.
+const folderOf = (given) => (path.basename(given).toLowerCase() === "presskit.json" ? path.dirname(given) : given);
 const nameInHost = (host) => slug(host.replace(/^www\./, "").split(".")[0], { most: ROOT_LETTERS });
 
 // The folder a run makes where none is given.
@@ -235,5 +242,5 @@ function freeName(stem, ending, taken, { prefix = "" } = {}) {
 
 module.exports = {
   PATH_MOST, NAME_MOST, MADE_MOST, WORK_NAME, OUT_ROOM, BOUNDS, ADDRESS, DEVICE, tooLong, givenFaults, startRefusal, diskFaults,
-  defaultRefusal, rootName, rootIn, defaultName, defaultCheckName, freeName,
+  defaultRefusal, rootName, rootIn, folderOf, defaultName, defaultCheckName, freeName,
 };

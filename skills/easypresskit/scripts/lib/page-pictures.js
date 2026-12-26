@@ -336,6 +336,10 @@ const PAGE = [
 const PIECE = 768 * 32766;
 // For a picture of 60 million points on a computer with much else to do.
 const LONG = 300_000;
+// For all pictures, logos and the film of a run together. 750 million points, the most a run
+// takes, needed 242 s on two processors, and a run nobody waits for any more should end.
+const TOGETHER = 20 * 60_000;
+const outOfTime = () => Object.assign(new Error("the time of all pictures together is over"), { outOfTime: true });
 
 //   give(files)          the files the page has now, { name: { bytes, mime } }, and no other
 //   run(name, ...args)   a function of the page above
@@ -346,7 +350,23 @@ const LONG = 300_000;
 //                        it, { late: true, broke } from a Chrome started anew, `broke`
 //                        where it did: a drawing that hangs holds the one it is drawn in
 //   close()
-async function openPictures(studio) {
+//
+// Once `time` ms are over since it was opened, each of the first five fails with outOfTime.
+async function openPictures(studio, { time = TOGETHER } = {}) {
+  const ends = performance.now() + time;
+  async function inTime(work) {
+    const left = ends - performance.now();
+    if (left <= 0) throw outOfTime();
+    let timer = null;
+    const over = new Promise((_, reject) => (timer = setTimeout(() => reject(outOfTime()), left)));
+    const working = work();
+    working.catch(() => {});
+    try {
+      return await Promise.race([working, over]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   let page = null;
   let world = null;
   let given = [];
@@ -364,9 +384,8 @@ async function openPictures(studio) {
       world = (await page.call("Page.createIsolatedWorld", { frameId: frameTree.frame.id })).executionContextId;
     }
     const asked = { functionDeclaration: text, executionContextId: world, arguments: args.map((value) => ({ value })) };
-    const { result, exceptionDetails } = await page.call(
-      "Runtime.callFunctionOn", { ...asked, returnByValue: true, awaitPromise: true }, LONG,
-    );
+    const { result, exceptionDetails } = await inTime(() =>
+      page.call("Runtime.callFunctionOn", { ...asked, returnByValue: true, awaitPromise: true }, LONG));
     if (exceptionDetails) {
       const { exception, text: said } = exceptionDetails;
       throw Object.assign(new Error(String((exception || {}).description || said).split("\n")[0]), { inPage: true });
@@ -391,7 +410,7 @@ async function openPictures(studio) {
     }
   }
 
-  const run = (name, ...args) => page.evaluate(`kit.${name}(...${JSON.stringify(args)})`, LONG);
+  const run = (name, ...args) => inTime(() => page.evaluate(`kit.${name}(...${JSON.stringify(args)})`, LONG));
   return {
     apart,
     within,
@@ -411,4 +430,4 @@ async function openPictures(studio) {
   };
 }
 
-module.exports = { openPictures };
+module.exports = { openPictures, TOGETHER };

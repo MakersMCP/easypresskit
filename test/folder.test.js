@@ -245,15 +245,12 @@ test(
 
 test(
   "the default folder is the name the kit gives, or the first of -2 and on that is free, also where " +
-    "another run takes it first; the kits it went past are known",
+    "another run takes it first",
   () => {
     assert.equal(folder.byDefault("easypresskit-tip").given, "easypresskit-tip");
     kitIn("easypresskit-tip");
     const plan = folder.byDefault("easypresskit-tip");
-    assert.deepEqual(
-      [plan.given, plan.passed.map((one) => [one.given, one.record.name])],
-      ["easypresskit-tip-2", [["easypresskit-tip", "Lanternfish One"]]],
-    );
+    assert.equal(plan.given, "easypresskit-tip-2");
     // An empty one by the name is somebody's too.
     make("easypresskit-tip-2");
     const run = folder.begin(plan);

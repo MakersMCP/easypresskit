@@ -137,6 +137,10 @@ const grouped = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
 // "1 fact", "8 facts".
 const count = (n, one, many = `${one}s`) => `${grouped(n)} ${n === 1 ? one : many}`;
 
+// The same list cut after `most`: "a, b and 3 more places", for more = ["more place"].
+const namesUpTo = (all, most, more) =>
+  all.length > most ? `${all.slice(0, most).join(", ")} and ${count(all.length - most, ...more)}` : list(all);
+
 // Words of others on one line, for a report, a name or an attribute: no control
 // character, no line break, nothing unseen, no run of spaces.
 const oneLine = (text) => withoutHidden(String(text ?? "")).replace(LINE_OR_CONTROL, " ").replace(/\s+/g, " ").trim();
@@ -204,5 +208,5 @@ function slug(text, { most = 48, words = 8, german = false } = {}) {
 
 module.exports = {
   clusters, wordsIn, letters, wordCount, cjkLanguage, arabicIn, scriptsIn, writtenBack, direction, shown, toJson, terminal, list, grouped,
-  count, oneLine, short, quoted, size, slug,
+  count, namesUpTo, oneLine, short, quoted, size, slug,
 };

@@ -12,6 +12,7 @@ const { cut } = require("./params");
 const { fault } = require("./faults");
 const { linkFault } = require("./inline");
 const { shown, oneLine, letters, list, grouped } = require("./text");
+const { withoutKeys } = require("./keys");
 
 const PAPERS = ["a4", "letter"];
 
@@ -55,7 +56,7 @@ function page(value) {
   } catch {
     url = null;
   }
-  if (!url || !/^https?:$/.test(url.protocol) || !url.hostname) wrong(`${said(value)} is no web address; write https://...`);
+  if (!url || !/^https?:$/.test(url.protocol) || !url.hostname) wrong(`${said(withoutKeys(value, { isAddress: true }))} is no web address; write https://...`);
   if (url.username || url.password) wrong("the address holds a user name or a password; write it without");
   const fault = linkFault(url.href);
   if (fault) wrong(`the address ${fault}`);
@@ -110,7 +111,7 @@ const SCHEME = /^([a-z][a-z0-9+.-]*):\/\//i;
 function check(value) {
   const scheme = SCHEME.exec(value.trim());
   if (!scheme) return { folder: value };
-  if (!/^https?$/i.test(scheme[1])) return wrong(`${said(value)} is no web address; write https://...`);
+  if (!/^https?$/i.test(scheme[1])) return wrong(`${said(withoutKeys(value))} is no web address; write https://...`);
   return { url: page(value) };
 }
 

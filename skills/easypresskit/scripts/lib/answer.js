@@ -1,8 +1,9 @@
 "use strict";
 
 // The answer of a run and PRESSKIT.md, out of one list of parts (design 12). What stands first
-// is what a person has to act on: how press.md was read, the facts that speak against the site
-// or the release, what writers will miss. Both texts have the same parts, and the report has
+// is what a person has to act on: how press.md was read, then under one heading whatever can
+// keep the kit from going online and the facts that speak against the site or the release, then
+// what writers will miss. Both texts have the same parts, and the report has
 // more in them, so that the answer never says what the report does not.
 //
 // A part is { title, lines }, a line a text or { line, under: [texts] }.
@@ -76,6 +77,16 @@ const placeOf = ({ page, day }) => [page, day && `read ${day}`].filter(Boolean).
 const nearest = (one) => `nearest on the site: ${quoted(one.quote)} (${placeOf(one)})`;
 const factLine = ({ label, value }, under) => ({ line: `${label}: ${short(value, 200)}`, under });
 
+// The facts nothing was found for on the site, with what to do: whoever reads that facts were held
+// against it takes all of them for held. A brand kit saves few pages, and often not the product's.
+function unheldLine(labels, { of, pages }) {
+  const them = labels.length > 1 ? "them" : "it";
+  return `Held against nothing, ${labels.length} of ${count(of, "fact")}: ${list(labels)}. Nothing near ${them} stands on the ` +
+    `${pages === 1 ? "one page" : count(pages, "page")} of the site read, so hold ${them} yourself against its other pages, ` +
+    "above all the product's own.";
+}
+
+// { first, parts }: the lines to read before all others, and the parts behind them.
 function factParts({ held }, isReport) {
   const { site, release, pages } = held;
   const near = (first) => (site || []).filter((one) => one.is === "nearest" && one.first === first);
@@ -90,18 +101,18 @@ function factParts({ held }, isReport) {
   const others = near(false);
   const on = (site || []).filter(({ is }) => is === "on");
   const nothing = (site || []).filter(({ is }) => is === "nothing").map(({ label }) => label);
-  const labels = (all) => list(all, "and");
+  if (nothing.length) first.push(unheldLine(nothing, { of: site.length, pages }));
   const lines = [
-    on.length && !isReport && `On the site with the same value: ${labels(on.map(({ label }) => label))}`,
-    nothing.length && `Nothing near them on the ${pages === 1 ? "one page" : count(pages, "page")} read: ${labels(nothing)}`,
+    on.length && !isReport && `On the site with the same value: ${list(on.map(({ label }) => label))}`,
     release && releaseLine(release),
   ].filter(Boolean);
   const withQuote = (one) => factLine(one, [`${quoted(one.quote)} (${placeOf(one)})`]);
-  const title = `Nearest on the site, for ${count(others.length, first.length ? "more fact" : "fact")}`;
-  return [
-    { title: "Read these first", lines: first }, { title: title, lines: others.map((one) => factLine(one, [nearest(one)])) },
+  const title = `Nearest on the site, for ${count(others.length, names.length ? "more fact" : "fact")}`;
+  const parts = [
+    { title, lines: others.map((one) => factLine(one, [nearest(one)])) },
     ...(isReport ? [{ title: "On the site with the same value", lines: on.map(withQuote) }] : []), { title: "", lines },
   ];
+  return { first, parts };
 }
 // The amounts of money of the release that no fact has, a line for each sentence.
 const MOST_AMOUNTS = 5;
@@ -145,13 +156,14 @@ function fileLines({ look, web, sheet, letter, release, zipSize, call, film, fon
 // ─── the next call ────────────────────────────────────────────────────────
 
 const TEXT = "<the whole text, changed>";
+const hourOf = ({ isLifted, day, time, zone }) => (isLifted ? "lifted" : `${day} ${time} ${zone}`);
 // The parameters that make this kit again out of a changed press.md, held against this one.
 function nextCall({ call, run }) {
   const { press, release, embargo, brand, fonts, files, page, lang, labels, paper, asOf, pageZip } = call;
   const told = (given) => given && (given.file === undefined ? TEXT : given.file);
   const own = Object.entries(labels).map(([key, words]) => `${key}: ${words}`);
   const all = {
-    press: told(press), release: told(release), embargo: embargo && `${embargo.day} ${embargo.time} ${embargo.zone}`, brand, fonts, files,
+    press: told(press), release: told(release), embargo: embargo && hourOf(embargo), brand, fonts, files,
     page, lang, labels: own.length ? own : null, paper: paper === "a4" ? null : paper, "as-of": asOf, "page-zip": pageZip || null,
     before: run.given,
   };
@@ -173,15 +185,18 @@ function partsOf(job, notes, isReport) {
     const lines = all.filter((one) => !one.still).map((one) => (isReport && one.full) || one.words);
     return still.length ? [...lines, `Still not given: ${still.join(", ")}`] : lines;
   };
+  const facts = factParts(job, isReport);
+  // The weightiest first: what can keep the kit from going online, values that differ, the rest.
+  const first = [...about("hold").map(upper), ...facts.first, ...about("first").map(upper)];
   return [
-    { title: "What is new", lines: about("new") }, ...factParts(job, isReport),
+    { title: "Read these first", lines: first }, { title: "What is new", lines: about("new") }, ...facts.parts,
     ...["gap", "ask", "days", "out"].map((name) => ({ title: TITLES[name], lines: about(name) })),
     { title: TITLES.files, lines: [...fileLines(job), ...about("files").map(upper)] },
   ].filter(({ lines }) => lines.length);
 }
 const firstLines = (job, notes, place) => {
   const about = (name) => notes.filter((one) => one.about === name && !one.known).map(({ words }) => upper(words));
-  return [...head(job, place), readAs(job), ...about("read"), ...about("first")];
+  return [...about("lifted"), ...head(job, place), readAs(job), ...about("read")];
 };
 // What to look at, and how far page.jpg goes. Its column of a phone goes further down a page
 // than the one of a computer, so where that one ends early the rest is nowhere in it.
@@ -193,6 +208,13 @@ function lookAt({ sheet, letter, shown, web, inPage }) {
   return `${first} page.jpg has the first ${share} % of the page in its phone column: open ${page} for the rest.`;
 }
 
+// How a change is made. A call that came through stdin was made by a program with a way of its
+// own to make the next one, so it is told no file and no command.
+function changeWords({ piped }) {
+  if (piped) return "To change something, change press.md and make this call again:";
+  return `To change something, change press.md, write these parameters to a new file and run ${programOf()} --params-once <that file>:`;
+}
+
 function answerText(job, notes) {
   const part = ({ title, lines }) => {
     const [step, deeper] = title ? ["  ", "    "] : ["", "  "];
@@ -202,7 +224,7 @@ function answerText(job, notes) {
   };
   return [
     ...firstLines(job, notes, job.run.given), "", partsOf(job, notes, false).map(part).join("\n\n"), "", lookAt(job),
-    `To change something, change press.md, write these parameters to a new file and run ${programOf()} --params-once <that file>:`,
+    changeWords(job),
     paramsJson(nextCall(job)),
   ].join("\n");
 }

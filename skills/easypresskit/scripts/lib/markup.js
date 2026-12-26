@@ -75,7 +75,7 @@ function writers(k) {
   // A mail address stands between the two marks that keep Cloudflare from hiding it behind a
   // script, as this page has none.
   const mail = (address) =>
-    `<!--email_off--><a href="mailto:${escapeHtml(address)}" class="break">${ltr(address)}</a><!--/email_off-->`;
+    `<!--email_off--><a href="mailto:${escapeHtml(address)}">${ltr(address)}</a><!--/email_off-->`;
   const phone = (contact) => (contact.tel ? `<a href="tel:${escapeHtml(contact.tel)}">${ltr(contact.phone)}</a>` : ltr(contact.phone));
   // The lines of a contact, each with its class, those that are given.
   const contactLines = (contact) => [

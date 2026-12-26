@@ -109,7 +109,8 @@ h2{font-size:1em;font-weight:700;margin-bottom:.3em}
 .foot p{text-wrap:pretty}
 .foot p+p{margin-top:.6em}
 .foot ul,.foot ol{padding-inline-start:1.2em}
-.end{margin-top:auto;padding-top:4mm;display:flex;justify-content:space-between;gap:6mm;font-size:8pt;color:${soft}}`;
+.end{margin-top:auto;padding-top:4mm;display:flex;justify-content:space-between;gap:6mm;font-size:8pt;color:${soft}}
+.end>:first-child{overflow-wrap:break-word}`;
 }
 
 function sheetBody(k, { place, two, text }) {
@@ -148,7 +149,7 @@ const FIT = `((least, most, step) => {
   const page = document.querySelector(".page");
   const isOver = (pt) => {
     document.documentElement.style.setProperty("--pt", pt);
-    return page.scrollHeight > page.clientHeight || ${BROKEN} ||
+    return page.scrollHeight > page.clientHeight || page.scrollWidth > page.clientWidth || ${BROKEN} ||
       [...document.querySelectorAll("th,td,h1,.line,p,.end")].some((one) => one.scrollWidth > one.clientWidth + 1);
   };
   let [from, to, best] = [0, Math.round((most - least) / step), -1];

@@ -8,7 +8,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
-const { WITHOUT_CHROME } = require("./helpers");
+const { WITHOUT_CHROME, withParams } = require("./helpers");
 const { material, smallKit, make, everyFile, unzipped, SMALL } = require("./whole");
 
 const chrome = { skip: WITHOUT_CHROME, timeout: 120_000 };
@@ -111,6 +111,19 @@ test("page-zip gives the folder of the page as one file with every file of it, t
   for (const name of page) assert.equal(sum(inside[name]), sum(before[name]), name);
   for (const name of ["lanternfish-one-press-kit.zip", "lanternfish-one-fact-sheet.pdf"])
     assert.equal(sum(files[name]), sum(before[`press/${name}`]), name);
+});
+
+test("a kit called for over stdin is told how to change it with no file of parameters and no command", chrome, () => {
+  const at = smallKit("piped");
+  const { status, stdout, stderr } = withParams({ press: "press.md", out: "kit" }, { cwd: at });
+  assert.equal(status, 0, stderr);
+  const [how, call] = stdout.trimEnd().split("\n").slice(-2);
+  assert.equal(how, "To change something, change press.md and make this call again:");
+  assert.deepEqual(JSON.parse(call), { press: "press.md", before: "kit" });
+  const json = withParams({ press: "press.md", out: "kit-2", json: true }, { cwd: at });
+  assert.equal(json.status, 0, json.stderr);
+  const report = fs.readFileSync(path.join(at, "kit", "PRESSKIT.md"), "utf8");
+  for (const text of [stdout, json.stdout, report]) assert.doesNotMatch(text, /--params|npx|node |new file/);
 });
 
 test("a name, a sentence and a contact with one fact make a kit too, with no part that has nothing in it", chrome, () => {

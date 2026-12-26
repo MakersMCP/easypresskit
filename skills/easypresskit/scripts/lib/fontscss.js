@@ -12,6 +12,7 @@ const { named, readText, readJson } = require("./files");
 const { refusal } = require("./faults");
 const { fontKind } = require("./fontfile");
 const { oneLine } = require("./text");
+const { withoutKeys } = require("./keys");
 
 // The most a fonts.css and a fonts.json hold.
 const TEXT_MOST = 4 * 1024 * 1024;
@@ -284,7 +285,7 @@ function faceOf({ declarations }, firstOf) {
 //   kit       what fonts.json holds, or null
 function readFontsCss(given) {
   const stat = fs.statSync(given, { throwIfNoEntry: false });
-  if (!stat) throw refusal(`There is no font folder ${named(given)}; give the folder easyfontkit made`);
+  if (!stat) throw refusal(`There is no font folder ${named(withoutKeys(given))}; give the folder easyfontkit made`);
   const file = stat.isDirectory() ? path.join(given, "fonts.css") : given;
   if (!fs.lstatSync(file, { throwIfNoEntry: false }))
     throw refusal(`${named(given)} holds no fonts.css; give the folder easyfontkit made, or leave fonts out for the system's font`);
@@ -332,4 +333,12 @@ function familyIn(kit, family) {
   };
 }
 
-module.exports = { TEXT_MOST, readFontsCss, familyIn, familyOf, sameName, factOf, object, own, listOf };
+// The families of fonts.json where it says of each that the site takes it from the visitor's
+// computer and sends no file, else none.
+function systemFamilies(kit) {
+  const entries = listOf(own(kit, "families"));
+  const isSystem = (entry) => factOf(own(own(entry, "license"), "status"), 20) === "system";
+  return entries.length && entries.every(isSystem) ? entries.map((entry) => factOf(own(entry, "name"))).filter(Boolean) : [];
+}
+
+module.exports = { TEXT_MOST, readFontsCss, familyIn, systemFamilies, familyOf, sameName, factOf, object, own, listOf };

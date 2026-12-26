@@ -9,6 +9,7 @@ const test = require("node:test");
 const { LIB } = require("./helpers");
 const { zipNames } = require(path.join(LIB, "zipnames"));
 const { writeZip, readZip, nameFault, zipSize } = require(path.join(LIB, "zip"));
+const { packPage } = require(path.join(LIB, "packkit"));
 
 const DAY = { day: "2027-02-01" };
 const FILES = [
@@ -101,4 +102,33 @@ test("a ZIP that lost a byte, changed one, has another name in its list or an en
     [/its list holds more than it says/, (b) => void (b.writeUInt16LE(2, b.length - 12), b.writeUInt16LE(2, b.length - 14))],
   ];
   for (const [words, change] of cases) assert.throws(() => readBack(spoiled(change)), words, String(words));
+});
+
+test("press-page.zip and what stands beside it are written a piece at a time, however large the ZIP for writers is", () => {
+  const large = Buffer.alloc(40 * 1024 * 1024, "lantern");
+  const files = new Map([["press/index.html", Buffer.from("<p>")], ["press/kit.zip", large], ["press/sheet.pdf", Buffer.from("%PDF")]]);
+  let most = 0;
+  const run = {
+    files: () => [...files].map(([file, bytes]) => ({ file, bytes: bytes.length })),
+    read: (file) => assert.fail(`${file} was read whole`),
+    readPart(file, from, to) {
+      most = Math.max(most, to - from);
+      return files.get(file).subarray(from, to);
+    },
+    open(file) {
+      const pieces = [];
+      return {
+        write: (piece) => void pieces.push(Buffer.from(piece)),
+        end() {
+          files.set(file, Buffer.concat(pieces));
+          return { bytes: files.get(file).length };
+        },
+      };
+    },
+    setAside() {},
+  };
+  packPage({ run, asOf: "2027-02-01", look: { files: { zip: "kit.zip", sheet: "sheet.pdf", releasePdf: null } } });
+  assert.ok(files.get("kit.zip").equals(large) && files.get("sheet.pdf").equals(files.get("press/sheet.pdf")));
+  assert.ok(files.get("press-page.zip").length > large.length);
+  assert.ok(most <= 16 * 1024 * 1024, `${most} bytes at once`);
 });

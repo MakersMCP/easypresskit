@@ -56,8 +56,8 @@ With a release there are also its page and its PDF, and its text in the ZIP.
 
 - **Eleven parts**: press contact, facts, pictures, logos, texts, people, quotes, film, coverage, terms and other languages. A part you do not write is not there. Headings may be in English, German, Turkish, French, Spanish, Portuguese, Italian, Dutch, Japanese or Arabic; the page's own words are there in the same ten, and other languages take theirs from `--labels`.
 - **Clean files**: the place, the camera, its serial number and the hour are taken out of photos, hidden layers and remarks out of SVG logos, names and places out of films. The credit is written into each photo. What was taken out is said, without quoting it.
-- **Facts held against your site**: with an [easybrandkit](https://github.com/MakersMCP/easybrandkit) folder whose pages were saved, the answer has beside each fact what the site has nearest to it. It judges none of them.
-- **An embargo**: until the hour you give, there is no folder to upload, but one for people who agreed to wait, with the hour on every page and the day in the names of all files but `index.html` and `press.css`. A release, the sentence under the name, a text, the terms or a heading that speaks of an embargo is refused without one. After it, the same call makes the public one, with the last kit as `--before`.
+- **Facts held against your site**: with an [easybrandkit](https://github.com/MakersMCP/easybrandkit) folder whose pages were saved, the answer has beside each fact what the site has nearest to it. It judges none of them, and names the facts it found nothing near.
+- **An embargo**: until the hour you give, there is no folder to upload, but one for people who agreed to wait, with the hour on every page and the day in the names of all files but `index.html` and `press.css`. A release, the sentence under the name, a text, the terms or a heading that speaks of an embargo is refused without one. After it, the same call makes the public one, with the last kit as `--before`. Until then a call that forgets the hour is refused where the kit given as `--before` still waits, or, without `--before`, where a kit of the same name in a folder beside the new one does. With `--before` such a kit is named in the answer, and so is one of nearly the same name, as "Lumen+" is of "Lumen". `--embargo lifted` makes the public one before the hour, where the embargo was lifted.
 - **Changes**: give the folder of the last run as `--before`, under embargo or not. The files keep their names, also when the product gets a new one, and the answer says what is new, changed and gone, whether the colors, the fonts or the logo changed, and where an old price or a name that was taken out still stands.
 - **Checked before you see it**: the finished page at three widths, its links, its contrast, both PDFs and the ZIP are read back, and a kit with a fault is not handed out.
 - The same call on the same computer gives the same files.
@@ -68,13 +68,15 @@ With a release there are also its page and its PDF, and its text in the ZIP.
 npx easypresskit@latest --check https://lanternfish.example/press
 ```
 
-It reads the page and the first part of each file on it, up to 60, and says what does not answer, which photos say where they were taken, which logos there are, and which of the things writers look for it did not find by its rules. The page's words are saved as `page.md`. From a home page it follows the link called Press, once, and no other link. It needs no browser and looks at no film. It ends with 1 where something is to be fixed.
+It says which files do not answer, which files are linked at an address nobody outside can open, which links hold a user name or a password, which photos say where they were taken, whether the page asks for a password and gives nothing else a writer looks for, which logos there are, and which of the things writers look for it did not find by its rules. Where the address leads on to another page, the first lines name both. The page's words are saved as `page.md`, without the user name and the password of an address that stands in them. It needs no browser and looks at no film. It ends with 1 where something is to be fixed, or where the page was read only in part.
+
+It asks the site for the page you name, for the press page if that is a home page with a link to one, and for the first 64 KB of up to 60 files the page links to or shows, of a ZIP the last 64 KB too. It asks for six at once, for 90 seconds at most, and says how many files it did not get to, six of them by name. It calls itself easypresskit with its version and the address of this repository, and sends no cookie. It does not read robots.txt, as it reads one page a person asked for and follows no other link.
 
 ## Requirements
 
 - Node.js 22 or newer.
 - For a kit, Google Chrome 133 or newer, or a Chromium, Edge or Brave of the same age. It is looked for on your PATH and where macOS and Windows install it; `CHROME_PATH` names another one. A check needs none.
-- No API key and no npm dependencies. Making a kit loads nothing from the network and sends nothing; a check loads the page you name and the files on it.
+- No API key and no npm dependencies. Making a kit loads nothing from the network and sends nothing; a check loads the page you name, the press page a home page leads to, and the first part of the files there.
 
 It is tested on Ubuntu 22.04, on Ubuntu 24.04 and on GitHub's ubuntu-latest runner, each with Google Chrome and with Node.js 22 and 24, on every push and before every release, and has run on Ubuntu 26.04 with Google Chrome 155. It is written for macOS and Windows as well: 0.1.0 made kits and read pages on macOS 15 and macOS 26 (arm64) and on Windows Server 2025, once each, on 2026-12-25. Chromium, Edge and Brave have not been tried.
 
@@ -126,9 +128,11 @@ npx easypresskit@latest --params - | --params-once <file> | --params <file>
 
   --release <file>    the press release as a file of its own, or its text
   --embargo <when>    "2027-03-03 08:00 Europe/Istanbul": until then no folder
-                      to upload is made, but one for people who agreed to wait
+                      to upload is made, but one for people who agreed to
+                      wait. "lifted" where it was lifted before that hour
   --brand <dir>       an easybrandkit folder: colors, logo, the site's pages
-  --fonts <dir>       an easyfontkit folder: the font files
+  --fonts <dir>       an easyfontkit folder: the font files. Not needed where
+                      the site uses fonts every computer has
   --files <place>     where the files press.md names are, up to 60 times
                       (default: beside press.md)
   --page <address>    the web address the page will have
@@ -173,6 +177,8 @@ easypresskit does not make these; [easyscreenshotkit](https://github.com/MakersM
 - Days are found in the words only as whole days. "In March" and "next week" are not found, and neither is anything painted into a picture: a day, a name or an address in a screenshot stays there.
 - HEIC photos are refused, as many browsers and writers cannot open them. The way to a JPEG is in the refusal; it was not tried on a phone.
 - A film has to be MP4 or MOV of at most 200 MB that Chrome on your computer plays, which with HEVC not every one does. One written in pieces, as some recorders do, is refused; export it once more. The remark of the program that packed a film stays in it.
+- The pictures, the logos and the film of a kit have 20 minutes together, and drawings 2 of them. A drawing that takes too long is named, and the run ends there: save it simpler, or give it as a PNG. One with dashes, a filter, a mask or more than 2,000 shapes stays an SVG on the page and goes into the PDFs as a PNG.
+- A JPEG written in more than 99 passes is refused, as Chrome draws none.
 - Words that somebody hides on purpose in the packed bytes of a picture can stay.
 - A font goes onto the page as you give it. One from a shop can hold the buyer's name. Where the kit finds it, the answer says so; it does not look into every table of a font. In the PDFs a font has no such words.
 - The mail address of the contact stands on the page as plain text, so that a writer can copy it, and gets spam.
@@ -182,6 +188,7 @@ easypresskit does not make these; [easyscreenshotkit](https://github.com/MakersM
 - The page's own words exist in ten languages. Nobody who speaks Arabic, Japanese, Korean or Russian natively has read what was written for them yet; of Korean and Russian that is only the words by which names and texts under embargo are found. A better word is welcome as an [issue](https://github.com/MakersMCP/easypresskit/issues).
 - Words copied out of an Arabic PDF may come with letters changed about.
 - The hour of an embargo is told by your computer's clock and what your Node knows of time zones. Nothing keeps a person from passing a file on.
+- For an earlier kit under embargo it looks into the first 200 press kits in the folders beside the new one. Where there are more, the answer says so.
 - It uploads nothing and sends nothing.
 
 ## See also

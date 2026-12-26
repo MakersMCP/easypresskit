@@ -12,6 +12,10 @@ const { desk, closeDesk, photo, given, colorAt } = require("./desk");
 const made = require("./made-pictures");
 const { profile, P3, words } = require("./made-profiles");
 const { cleanPicture, cleanFile } = require(path.join(LIB, "pictures"));
+const { openPictures, TOGETHER } = require(path.join(LIB, "page-pictures"));
+const { takeFiles } = require(path.join(LIB, "cleanfiles"));
+const { readPress } = require(path.join(LIB, "pressmd"));
+const { studio } = require(path.join(LIB, "chrome"));
 const { fileFault } = require(path.join(LIB, "tight"));
 const { rightsOf } = require(path.join(LIB, "credit"));
 const { partsOf, read, isFrame, jpegTurn } = require(path.join(LIB, "meta"));
@@ -50,6 +54,49 @@ test("a photo loses its place, its camera and its words, keeps every pixel and g
   const files = [got.bytes, got.print.bytes, got.zip.bytes, ...got.web.map((one) => one.bytes)];
   for (const file of files) assert.equal(await fileFault(file), "");
   assert.deepEqual([got.clear, got.lost], [false, [false, false]]);
+});
+
+test("a JPEG of 99 passes is cleaned as any other, and Chrome is not given one of more", { skip, timeout: 60_000 }, async () => {
+  const many = made.passes(99);
+  const got = await cleanFile(await desk(), many);
+  assert.deepEqual([got.kind, got.w, got.h, got.fault], ["jpeg", 64, 64, undefined]);
+  const never = { give: () => assert.fail("it was given"), run: () => assert.fail("it was drawn") };
+  assert.deepEqual(await cleanFile(never, made.passes(100)), { fault: "is written in 100 passes, which no browser draws; save it anew" });
+});
+
+test("all steps of a desk have one time together, and end at it, in whatever step they are", { skip, timeout: 60_000 }, async () => {
+  const chrome = await studio();
+  try {
+    const own = await openPictures(chrome, { time: 1500 });
+    const began = performance.now();
+    assert.equal(await own.apart("() => 7"), 7);
+    await assert.rejects(own.apart("() => new Promise(() => {})"), { outOfTime: true });
+    assert.ok(performance.now() - began < 20_000);
+    for (const next of [() => own.run("letGo"), () => own.within(9000, () => own.run("letGo"))]) await assert.rejects(next(), { outOfTime: true });
+    await own.close();
+  } finally {
+    await chrome.close();
+  }
+});
+
+test("a run whose pictures took longer than their time ends with what it was at", { skip, timeout: 60_000 }, async () => {
+  const chrome = await studio();
+  try {
+    const one = { ...given("b.jpg", await photo()), kind: "jpeg", w: 640, h: 400, size: 1, source: "", name: "", was: "" };
+    const job = {
+      studio: chrome, press: readPress("# Lanternfish One\n\nA light.\n", { file: "press.md" }).press, release: null,
+      names: { press: "press.md", release: null }, before: null, call: {}, theme: { ground: "#ffffff" }, language: { tag: "en" }, root: "lanternfish-one",
+      prefix: "", web: "press", notes: [], faults: [], log() {}, found: { pictures: [one, one, one], logos: [], film: null },
+      run: { write: () => assert.fail("a file was written") },
+    };
+    await assert.rejects(takeFiles(job, { time: 1 }), {
+      message: "the pictures, logos and the film took more than 0 minutes together, and the run was at picture 1 of 3, b.jpg. " +
+        "Give fewer or smaller ones, or run again once the computer is less busy",
+    });
+    assert.equal(TOGETHER, 20 * 60 * 1000);
+  } finally {
+    await chrome.close();
+  }
 });
 
 test("press.md's credit wins over the file's, whose it is stays, and its caption goes", { skip }, async () => {

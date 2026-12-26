@@ -25,18 +25,20 @@ function linesOf() {
 
 const begins = (text) => text.trim().replace(/\s+/g, " ").slice(0, 40);
 
+// The words that leave the window, each with the piece of text it stands in.
+const isCut = ({ rects }) => rects.some(({ left, right }) => left < -1 || right > document.documentElement.clientWidth + 1);
+
 // Words that leave the window, and those a reader does not see as something lies over them or
 // their own box ends before they do: five points of each line are asked what is drawn there.
 function coveredOf(lines) {
-  const wide = document.documentElement.clientWidth;
   const found = [];
   const isSeen = (parent, x, y) => {
     const top = document.elementFromPoint(x, y);
     return Boolean(top) && (top === parent || parent.contains(top) || top.contains(parent));
   };
-  for (const { node, range, rects } of lines) {
+  for (const line of lines) {
+    const { node, range, rects } = line;
     const parent = node.parentElement;
-    const isCut = rects.some(({ left, right }) => left < -1 || right > wide + 1);
     const isHidden = () => rects.some((_, at) => {
       const now = () => [...range.getClientRects()].filter(({ width, height }) => width > 1 && height > 1)[at];
       const from = now();
@@ -44,7 +46,7 @@ function coveredOf(lines) {
       const { left, top, width, height } = now();
       return [0.02, 0.25, 0.5, 0.75, 0.98].some((share) => !isSeen(parent, left + width * share, top + height / 2));
     });
-    if (isCut) found.push(`words are cut: "${begins(node.data)}"`);
+    if (isCut(line)) found.push(`words are cut: "${begins(node.data)}"`);
     else if (isHidden()) found.push(`words lie under something: "${begins(node.data)}"`);
   }
   scrollTo(0, 0);
@@ -136,8 +138,8 @@ function paleOf(lines) {
 
 const LIVE = "h1,h2,h3,h4,p,th,td,li,figcaption,a,img,video,figure";
 
-// { wrong, links, ids, words }: what is wrong with the page at this width, where its links
-// lead, the ids it has and all its words.
+// { wrong, cut, links, ids, words }: what is wrong with the page at this width, the lines of
+// words that leave it, where its links lead, the ids it has and all its words.
 async function lookAt() {
   for (const image of document.images) image.loading = "eager";
   await Promise.all([...document.images].map((image) => image.decode().catch(() => {})));
@@ -163,7 +165,8 @@ async function lookAt() {
   const links = [...document.querySelectorAll("[href],[src],[poster],[srcset]")]
     .flatMap((one) => [...["href", "src", "poster"].map((name) => one.getAttribute(name)), ...sources(one)]);
   const ids = [...document.querySelectorAll("[id]")].map(({ id }) => id);
-  return { wrong: [...new Set(wrong)], links: [...new Set(links.filter(Boolean))], ids, words: document.body.textContent };
+  const cut = lines.filter(isCut).map(({ node }) => node.data);
+  return { wrong: [...new Set(wrong)], cut, links: [...new Set(links.filter(Boolean))], ids, words: document.body.textContent };
 }
 
 // The sources of the pictures that do not show, each size of each, as a reader's window may take
@@ -183,6 +186,7 @@ async function brokenPictures() {
 // The expression that looks at the page it is run in.
 const LOOK = `(async () => {
   const begins = ${begins};
+  const isCut = ${isCut};
   const LIVE = ${JSON.stringify(LIVE)};
   ${[linesOf, coveredOf, touchingOf, brokenOf, paleOf, lookAt].join("\n")}
   return lookAt();

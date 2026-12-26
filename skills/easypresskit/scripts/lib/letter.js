@@ -6,6 +6,7 @@
 const { isFlat, logoFor } = require("./arrange");
 const { writers, logoAlt, namesContact, documentOf } = require("./markup");
 const paper = require("./onpaper");
+const { widthOfLetter } = require("./presscss");
 const { escapeHtml } = require("./inline");
 const { pagesOf } = require("./pdf");
 const { quiet } = require("./quietpdf");
@@ -39,8 +40,9 @@ function releasePage(k) {
 
 const MARGINS = { top: 18, side: 24, bottom: 22 };
 const SIZES = [10.5, 10, 9.5];
-// The most letters of the headline at the foot of a page.
-const FOOT = 78;
+// The most letters of the headline at the foot of a page, and the widest they may be, in em, as
+// those of Japanese are twice as wide and the count of the pages stands beside them.
+const FOOT = { letters: 78, wide: 48 };
 
 const cssString = (text) => `"${text.replace(/["\\]/g, "\\$&").replace(/[\n<]/g, " ")}"`;
 
@@ -48,7 +50,9 @@ const cssString = (text) => `"${text.replace(/["\\]/g, "\\$&").replace(/[\n<]/g,
 // corner what the pages are of.
 function footOf(k) {
   const letters = clusters(oneLine(`${say(k.words, "release")}: ${k.release.head}`));
-  return letters.length > FOOT ? `${letters.slice(0, FOOT - 3).join("").trimEnd()}...` : letters.join("");
+  let wide = 0;
+  const past = letters.findIndex((letter, at) => at >= FOOT.letters || (wide += widthOfLetter(letter)) > FOOT.wide);
+  return past < 0 ? letters.join("") : `${letters.slice(0, past - 3).join("").trimEnd()}...`;
 }
 function footCss(k) {
   const type = `font:8.5pt ${paper.bodyStack(k)};color:${k.theme.paper.soft};vertical-align:top;padding-top:6mm;white-space:nowrap`;

@@ -233,9 +233,34 @@ function plain(given) {
 // The addresses of a line's links, in their order.
 const linksIn = (given) => pieces(given).flatMap((piece) => (piece.k === "a" ? [piece.to] : piece.in ? linksIn(piece.in) : []));
 
-// ---- Whether an address leads to the public internet, by its form
+// ---- Whether an address leads to the public internet, by its form alone
 
 const AT_HOME = /^(?:localhost|.*\.(?:localhost|local|internal|lan|home|test|invalid)|\d{1,3}(?:\.\d{1,3}){3}|\[.*\])$/i;
+
+// Whether a number is a public address, by the ranges address.js has. That one asks Node what is
+// an address, and build() may ask nothing but itself; a URL writes them all in one form. An
+// address of IPv6 that holds one of IPv4 counts as none, as only a network's own machine writes it.
+const INSIDE = [
+  "0/8", "10/8", "100.64/10", "127/8", "169.254/16", "172.16/12", "192.0.0/24", "192.0.2/24", "192.88.99/24", "192.168/16",
+  "198.18/15", "198.51.100/24", "203.0.113/24", "224/3",
+].map((range) => range.split("/"));
+const asNumber = (address) => [0, 1, 2, 3].reduce((all, at) => all * 256 + Number(address.split(".")[at] || 0), 0);
+function isPublicNumber(host) {
+  if (/^\d+(?:\.\d+){3}$/.test(host)) {
+    const sameFront = (one, other, bits) => Math.floor(one / 2 ** (32 - bits)) === Math.floor(other / 2 ** (32 - bits));
+    return !INSIDE.some(([from, bits]) => sameFront(asNumber(host), asNumber(from), Number(bits)));
+  }
+  return /^\[[23][0-9a-f]{3}:/i.test(host) && !/^\[(?:2001:(?::|0:|2:(?::|0:)|db8:)|2002:|3fff:(?:0?[0-9a-f]{1,3})?:)/i.test(host);
+}
+
+// "inside" for the host of a computer or of a home network, "number" for a public address that
+// is written as one, else "". A host may end in dots, and each of them is taken off, as a
+// connection to it goes to the same place without them.
+function hostKind({ hostname }) {
+  const host = hostname.replace(/\.+$/, "");
+  if (isPublicNumber(host)) return "number";
+  return AT_HOME.test(host) || !host.includes(".") ? "inside" : "";
+}
 
 // Why an address is none a reader can open, to follow "the address in this line", or "".
 function linkFault(address) {
@@ -252,10 +277,9 @@ function linkFault(address) {
   }
   if (!/^https?:$/.test(url.protocol)) return "is no web address; write https://...";
   if (url.username || url.password) return "holds a user name or a password; write it without";
-  const host = url.hostname.replace(/\.$/, "");
-  if (AT_HOME.test(host) || !host.includes("."))
-    return "is one of a computer or a home network, which nobody outside can open; write the public one";
-  return "";
+  const kind = hostKind(url);
+  if (kind === "inside") return "is one of a computer or a home network, which nobody outside can open; write the public one";
+  return kind === "number" ? "is a number and no name; write the site's name" : "";
 }
 
 // ---- As HTML
@@ -334,4 +358,4 @@ function html(given, options = {}) {
     .join("");
 }
 
-module.exports = { inline, plain, linksIn, linkFault, mailAround, escapeHtml, hold, tie, words, html };
+module.exports = { inline, plain, linksIn, linkFault, hostKind, mailAround, escapeHtml, hold, tie, words, html };

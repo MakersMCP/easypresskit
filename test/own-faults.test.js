@@ -38,6 +38,7 @@ function run(at, fault, more) {
   });
 }
 
+const LONG = "Donaudampfschifffahrtselektrizitätenhauptbetriebswerk";
 const chrome = { skip: WITHOUT_CHROME, timeout: 60_000, concurrency: 4 };
 test("a fault of the kit's own is found in the finished files, and nothing is kept", chrome, async (t) => {
   const at = smallKit("own-faults");
@@ -53,4 +54,16 @@ test("a fault of the kit's own is found in the finished files, and nothing is ke
       const kit = path.join(at, `kit-${fault}`);
       assert.deepEqual(fs.existsSync(kit) ? fs.readdirSync(kit) : null, fault === "word" ? [] : null);
     })));
+});
+
+test("a long word that leaves the page all the same is refused with the line of press.md it stands in", chrome, async () => {
+  const at = smallKit("own-faults-wide");
+  const press = path.join(at, "press.md");
+  fs.appendFileSync(press, `\n## People\n\n### Ada Lind, engineer\n\nShe made the ${LONG}.\n`);
+  const { code, err } = await run(at, "wide");
+  assert.equal(code, 2, err);
+  const line = fs.readFileSync(press, "utf8").split("\n").findIndex((one) => one.includes(LONG)) + 1;
+  assert.ok(err.includes(`- press.md line ${line}: a word of 54 letters in the words on Ada Lind leaves the page; write it with a space in it\n`), err);
+  assert.doesNotMatch(err, /a fault of its own/);
+  assert.equal(fs.existsSync(path.join(at, "kit-wide")), false);
 });

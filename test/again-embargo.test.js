@@ -32,7 +32,7 @@ test("under an embargo the answer says what to do with the kit, and that an earl
   assert.deepEqual(lineWith(held.out, "without the hour"), [`open${OPEN}`, OTHER]);
   const files = everyFile(held.kit);
   const report = files["PRESSKIT.md"].toString();
-  assert.deepEqual(lineWith(report, "without the hour"), [`open${OPEN}`, OTHER]);
+  assert.deepEqual(lineWith(report, "without the hour"), [`- open${OPEN}`, `- ${OTHER}`]);
   assert.equal(report.includes(at) || files["presskit.json"].includes(at), false);
   assert.match(report,
     /^# The press kit of Lanternfish One\n\nThis report and presskit\.json name what was taken out: keep them, and hand neither on\.\n/);
@@ -41,7 +41,9 @@ test("under an embargo the answer says what to do with the kit, and that an earl
 
   // One made under the hour is no kit without it, and the lines on the embargo come again.
   const again = well(make(at, { ...call, before: "held", out: "again" }, before));
-  assert.deepEqual(lineWith(again.out, "without the hour"), [OTHER]);
+  assert.deepEqual(lineWith(again.out, "without the hour"), [
+    "easypresskit-lanternfish-one/press/ and open/press/ are earlier kits of this name without the hour: do not upload them, " +
+      "and take them down if they are online."]);
   assert.equal(lineWith(again.out, "Send embargoed/").length, 1);
   assert.equal(lineWith(again.out, "Only whole days are looked for").length, lineWith(held.out, "Only whole days are looked for").length);
 

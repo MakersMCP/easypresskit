@@ -11,6 +11,9 @@ const { desk, closeDesk, given, photo } = require("./desk");
 const made = require("./made-pictures");
 const { woff2, bought, BUYER } = require("./made-fonts");
 const { cleanLogo } = require(path.join(LIB, "logos"));
+const { takeLogos } = require(path.join(LIB, "cleanfiles"));
+const { paperFiles } = require(path.join(LIB, "onpaper"));
+const { readPress } = require(path.join(LIB, "pressmd"));
 const { fileFault } = require(path.join(LIB, "tight"));
 const { read } = require(path.join(LIB, "meta"));
 
@@ -43,6 +46,24 @@ test("a drawing comes out clean, with a PNG of 2,400 points, its ink and its mar
   assert.equal((await cleaned("pale.svg", file(MARK.replace("#123c4a", "#cccccc")))).on, "dark");
   const tall = await cleaned("tall.svg", file(MARK, 'viewBox="30 10 80 160"'));
   assert.deepEqual([tall.png.w, tall.png.h], [1200, 2400]);
+});
+
+test("a drawing that holds a JPEG of too many passes is refused before any part of it is drawn", async () => {
+  const never = new Proxy({}, { get: (_, name) => () => assert.fail(`the desk was asked to ${String(name)}`) });
+  const inside = (scans, address) => {
+    const data = `${address}${made.passes(scans).toString("base64").replace(/(.{76})/g, "$1\n")}`;
+    return file(`${MARK}<image width="9" height="9" href="${data}"/>`);
+  };
+  const clean = (text) => cleanLogo(never, { ...given("logo.svg", Buffer.from(text)), kind: "svg" });
+  for (const address of ["data:image/jpeg;base64,", "DATA:image/jpg;base64,"])
+    await assert.rejects(clean(inside(100, address)), /logo\.svg holds a picture that is written in 100 passes, which no browser draws; save it anew$/);
+  await assert.rejects(clean(inside(99, "data:image/jpeg;base64,")), /the desk was asked/);
+});
+
+test("one written so that only the tidied drawing shows it is refused there", { skip }, async () => {
+  const hidden = `data:image/jpeg;base64,&#x20;${made.passes(101).toString("base64")}`.replace("jpeg", "&#106;peg");
+  await assert.rejects(cleaned("logo.svg", file(`${MARK}<image width="9" height="9" href="${hidden}"/>`)),
+    /logo\.svg holds a picture that is written in 101 passes, which no browser draws; save it anew$/);
 });
 
 test("what was hidden, dark or cannot be seen is told with the logo's name", { skip }, async () => {
@@ -124,4 +145,58 @@ test("a PNG or JPEG logo is taken, and a ground of its own is told once", { skip
   assert.match(wordsOf(await cleaned("logo.png", squares))[0], painted);
   const jpeg = await cleaned("logo.jpg", await photo("jpeg", { w: 320, h: 200 }));
   assert.deepEqual([jpeg.ext, jpeg.label], ["jpg", "JPEG"]);
+});
+
+test("a drawing that is slow on paper goes there as the PNG drawn of it, and any other as it is", { skip }, async () => {
+  const dashed = MARK.replace("<path", '<path stroke="#123c4a" stroke-dasharray="4 2"');
+  const shadow = `<filter id="f"><feOffset dx="2"/></filter>${MARK.replace("<path", '<path filter="url(#f)"')}`;
+  const many = '<path fill="#123c4a" d="M30 10H270V90H30z"/>'.repeat(2_001);
+  const plain = [MARK, MARK.replace("<path", '<path stroke="#123c4a" stroke-dasharray="none"'), MARK.replace("<path", '<path style="stroke-dasharray:none"')];
+  for (const [body, isHeavy] of [[dashed, true], [shadow, true], [many, true], ...plain.map((one) => [one, false])]) {
+    const logo = await cleaned("logo.svg", file(body));
+    assert.equal(Boolean(logo.drawn), isHeavy, body.slice(0, 90));
+    // 13 mm high at 600 points to an inch.
+    if (isHeavy) assert.deepEqual([read(logo.drawn).w, read(logo.drawn).h], [921, 307]);
+    const k = { logos: [logo], printFonts: { faces: [] } };
+    const [[name, given]] = Object.entries(paperFiles(k));
+    assert.deepEqual([name, given.mime], isHeavy ? ["logo.png", "image/png"] : ["logo.svg", "image/svg+xml"]);
+    assert.ok(given.bytes.equals(isHeavy ? logo.drawn : logo.bytes));
+  }
+});
+
+// The logos of a run of which the first takes longer than all of them have together.
+const blurs = '<feGaussianBlur stdDeviation="40"/>'.repeat(300);
+const HANGS = file(`<defs><filter id="f" x="-10" y="-10" width="21" height="21">${blurs}</filter></defs>` +
+  `${'<g filter="url(#f)">'.repeat(12)}${MARK}${"</g>".repeat(12)}`);
+async function run(fromBrand, { bodies = [HANGS, file(MARK)], time = 1_500 } = {}) {
+  const one = (name, bytes) => ({ ...given(name, Buffer.from(bytes)), kind: "svg", source: "", name: "", caption: "", fromBrand });
+  const logged = [];
+  const { press } = readPress("# Lanternfish One\n\nA light.\n", { file: "press.md" });
+  const job = { press, found: { logos: bodies.map((body, at) => one(["slow.svg", "next.svg"][at], body)) }, theme: { ground: "#ffffff" },
+    run: { write: (name) => ({ file: name }) }, web: "press", root: "lanternfish-one", language: { tag: "en" }, before: null,
+    prefix: "", usedNames: new Set(), wordsNow: [], about: new Map(), went: [], faults: [], notes: [], log: (words) => logged.push(words) };
+  await takeLogos(job, await desk(), { time }).catch((err) => (job.ended = err.message));
+  return { job, logged };
+}
+
+test("the first logo that is too slow ends the run by its name, and none behind it is opened", { skip, timeout: 60_000 }, async () => {
+  const { job, logged } = await run(false);
+  assert.equal(job.ended, "press.md line 7: slow.svg takes too long to draw here; save it simpler, or give it as a PNG");
+  assert.deepEqual(logged, ["Cleaning slow.svg"]);
+});
+
+test("a logo of the brand's folder that is too slow is left out, told, and none of the brand's behind it is opened", { skip, timeout: 60_000 }, async () => {
+  const { job, logged } = await run(true);
+  assert.deepEqual([job.ended, job.logos, logged], [undefined, [], ["Cleaning slow.svg"]]);
+  assert.match(wordsOf(job)[0],
+    /^slow\.svg of the brand's folder takes too long to draw here; .*\. It was left out, and next\.svg behind it was not looked at; name it under "## Logos" to have it\.$/);
+  assert.equal(wordsOf(job).length, 1);
+  // Alone in its folder it has nothing behind it.
+  assert.match(wordsOf((await run(true, { bodies: [HANGS] })).job)[0], /\. It was left out\.$/);
+});
+
+test("drawings that take too long together are told so, and the one the run was at is not called slow", { skip, timeout: 60_000 }, async () => {
+  const { job } = await run(false, { bodies: [file(MARK), HANGS], time: 6_000 });
+  assert.equal(job.logos.length, 1);
+  assert.equal(job.ended, "the drawings took more than 6 seconds together, and the run was at next.svg; save them simpler, or give them as PNGs");
 });

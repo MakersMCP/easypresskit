@@ -66,7 +66,9 @@ const refusal = (words, at) => new Faults([fault(words, at)]);
 // What a run says about work that went well. `about` is the part of the answer it
 // stands in, which report.js orders them by:
 //
-//   first   the first lines: the brand's font without a file, no press contact
+//   lifted  the very first line: an embargo that this call lifts before its hour
+//   hold    what can keep the kit from going online: an embargo in the words, an earlier kit
+//   first   what else to read first: the brand's font without a file, no press contact
 //   read    how press.md was read: remarks left out, settings, unseen characters
 //   gap     not given, and writers look for it
 //   ask     ask or look
@@ -76,7 +78,7 @@ const refusal = (words, at) => new Faults([fault(words, at)]);
 //   files   of the files made: a sheet that is too full, a film over 25 MB
 //
 // `once`: a question that is not put again where an earlier kit put it in the same words.
-const ABOUT = ["first", "read", "gap", "ask", "days", "out", "new", "files"];
+const ABOUT = ["lifted", "hold", "first", "read", "gap", "ask", "days", "out", "new", "files"];
 function note(about, words, { file = null, line = null, once = false } = {}) {
   if (!ABOUT.includes(about)) throw new Error(`no note is about ${about}`);
   return { about, words, file, line, ...(once ? { once } : {}) };

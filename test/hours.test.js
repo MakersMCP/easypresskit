@@ -75,11 +75,11 @@ test("a release that speaks of an embargo is refused in a call without one, in e
 });
 
 test("the same lines are at peace with an embargo of that day and hour, and one that differs is told first", () => {
-  const said = (line, embargo) => hours({ release: released(line), embargo }).told.filter((one) => /^(?:!|first)/.test(one));
+  const said = (line, embargo) => hours({ release: released(line), embargo }).told.filter((one) => /^(?:!|hold)/.test(one));
   for (const line of LINES.slice(2)) assert.deepEqual(said(line, "2027-03-03 08:00 Europe/Berlin"), [], line);
   for (const line of LINES.slice(0, 2))
     assert.deepEqual(said(line, "2027-03-03 08:00 Europe/Berlin"), [
-      `first: The release says "${line}", and this call says 3 March 2027, 08:00 in Berlin (07:00 UTC). Which is right?`,
+      `hold: The release says "${line}", and this call says 3 March 2027, 08:00 in Berlin (07:00 UTC). Which is right?`,
     ]);
   // The hour in UTC is no other one, nor is noon.
   assert.deepEqual(said("EMBARGOED UNTIL 3 MARCH 2027, 07:00 UTC", "2027-03-03 08:00 Europe/Berlin"), []);
@@ -173,8 +173,8 @@ test("an ordinary sentence about waiting is no embargo, and one that could be me
   for (const [sentence, says] of Object.entries(TOLD)) {
     const { faults, told } = hours({ release: `# ${HEAD}\n\n${BODY}\n\n${sentence}\n` });
     assert.deepEqual(faults, [], sentence);
-    const wanted = says ? [`first: The release ${says}: "${sentence}". If this release is meant, give "embargo".`] : [];
-    assert.deepEqual(told.filter((one) => one.startsWith("first")), wanted, sentence);
+    const wanted = says ? [`hold: The release ${says}: "${sentence}". If this release is meant, give "embargo".`] : [];
+    assert.deepEqual(told.filter((one) => one.startsWith("hold")), wanted, sentence);
     // As a headline it is one, and no line that stands before it, but for one with a whole day in it.
     if (!sentence.includes("3 March"))
       assert.deepEqual(readRelease(`# ${sentence}\n\n${BODY}\n`, { file: "release.md" }).faults, [], sentence);
@@ -194,7 +194,7 @@ test("settings that say there is none, a line somebody forgot to take out and a 
     assert.deepEqual(said(top(...lines)).told, [], lines.join());
   assert.deepEqual(said("<style>.embargo{color:red}</style>\n<script>const embargo = 1;</script>\n").told, []);
   assert.deepEqual(said("<!-- Embargo: remove this line if there is no embargo -->\n").told,
-    ['first: In press.md an embargo stands in a remark, which is left out. If this kit is meant, give "embargo".']);
+    ['hold: In press.md an embargo stands in a remark, which is left out. If this kit is meant, give "embargo".']);
   for (const lines of [["embargo: true"], ["embargo: soon"], ["embargo: 3 March 2027"], ["embargo:", "  from: 3 March 2027"],
     ["draft: false # embargo until Tuesday"]])
     assert.equal(said(top(...lines)).faults.length, 1, lines.join());
@@ -217,7 +217,7 @@ test("an embargo in what is left out unseen is refused by its place, and its wor
     assert.deepEqual(hours({ ...call, embargo: HOUR }).faults, []);
     assert.ok(!hours({ ...call, embargo: HOUR }).told.some((one) => /which (?:is|are) left out/.test(one)));
     const moved = hours({ ...call, embargo: "2027-03-05 08:00 Europe/Istanbul" }).told;
-    assert.ok(moved.includes(`first: In ${file} ${words}, and it names another day or hour than this call. Which is right?`),
+    assert.ok(moved.includes(`hold: In ${file} ${words}, and it names another day or hour than this call. Which is right?`),
       moved.join("\n"));
     // A day that is over says nothing any more.
     assert.deepEqual(hours({ ...call, now: Date.UTC(2027, 2, 10) }).faults, []);
@@ -238,7 +238,7 @@ test("a release that may go out at once and an embargo in the call are refused u
 
 test("after its hour the line stands on a public page, which is said with what to do, in a call without the embargo too", () => {
   const old = (line) =>
-    `first: Your release still begins "${line}", which now stands on a public page. ` +
+    `hold: Your release still begins "${line}", which now stands on a public page. ` +
     `Take that line out of release.md and make the call again.`;
   const now = Date.UTC(2027, 2, 3, 5, 2);
   const line = "EMBARGOED UNTIL 3 MARCH 2027, 08:00";
@@ -304,7 +304,7 @@ test("a text, the terms or a heading of press.md that holds itself back is refus
   for (const line of ["The oil embargo lasted until 1974.", "We do not publish the names of riders until they agree."])
     assert.deepEqual(hours({ press: under(`## Texts\n### Short\n${line}`) }).faults, [], line);
   const told = hours({ press: under("## Terms\nEmbargo until 3 March 2025, 08:00.") }).told;
-  assert.deepEqual(told, ['first: An embargo is spoken of in the terms, and this call has none: if it still runs, give "embargo" and upload nothing.']);
+  assert.deepEqual(told, ['hold: An embargo is spoken of in the terms, and this call has none: if it still runs, give "embargo" and upload nothing.']);
 });
 
 test("a line of press.md beside an embargo in the call: refused where that is over, asked about where it is another", () => {
@@ -318,7 +318,7 @@ test("a line of press.md beside an embargo in the call: refused where that is ov
   }]);
   const another = hours({ press: terms(line), embargo: "2027-03-05 08:00 Europe/Istanbul" });
   assert.deepEqual(another.faults, []);
-  const question = `first: The terms say "${line}", and this call says 5 March 2027, 08:00 in Istanbul (05:00 UTC). Which is right?`;
+  const question = `hold: The terms say "${line}", and this call says 5 March 2027, 08:00 in Istanbul (05:00 UTC). Which is right?`;
   assert.deepEqual(another.told.filter((one) => /embargo is spoken of|Which is right/.test(one)), [question]);
   // The same hour, and a line that is over with the call's: told as words that go out.
   assert.deepEqual(hours({ press: terms(line), embargo: HOUR }).told.filter((one) => !/^days: 3 March/.test(one)), [spoken]);
@@ -339,7 +339,7 @@ test("a product that is called Embargo is no line to take out, and one with a da
   for (const name of ["Embargo", "Embargo One", "Sperrfrist"]) {
     const { faults, told } = named(name);
     assert.deepEqual([faults, told],
-      [[], ['first: An embargo is spoken of in the name, and this call has none: if it still runs, give "embargo" and upload nothing.']], name);
+      [[], ['hold: An embargo is spoken of in the name, and this call has none: if it still runs, give "embargo" and upload nothing.']], name);
   }
   for (const name of ["Lanternfish One (embargoed)", "Lanternfish One, under embargo", "Embargo until Tuesday", "Embargo 3 March 2027",
     "Sperrfrist bis Dienstag"])
@@ -362,8 +362,8 @@ test("a call that forgets the embargo of an earlier kit is refused with the word
   assert.deepEqual(
     faults.map(({ words }) => words),
     [
-      `The earlier kit is under embargo until 3 March 2027, 08:00 in Istanbul (05:00 UTC), and this call has no embargo. ` +
-        `Add "embargo": "${HOUR}". If it was lifted, leave "before" out and give a folder of its own`,
+      `The earlier kit in kit is under embargo until 3 March 2027, 08:00 in Istanbul (05:00 UTC), and this call has no embargo. ` +
+        `Add "embargo": "${HOUR}". Ask whether it was lifted; if it was, give "embargo": "lifted"`,
     ],
   );
   assert.match(
@@ -484,6 +484,6 @@ test("a day of the week that is not that day's is asked about, and an embargo sp
   const text = "# Lanternfish One\nA light.\n\n## Pictures\n![This is under embargo](a.jpg)\n";
   const spoken = "An embargo is spoken of in the caption of a.jpg, and";
   assert.deepEqual(hours({ press: text }).told,
-    [`first: ${spoken} this call has none: if it still runs, give "embargo" and upload nothing.`]);
+    [`hold: ${spoken} this call has none: if it still runs, give "embargo" and upload nothing.`]);
   assert.deepEqual(hours({ press: text, embargo: HOUR }).told, [`days: ${spoken} those words go out as they are.`]);
 });

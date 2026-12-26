@@ -12,6 +12,7 @@ const { parse, rgb, contrast, luminance, mix, ratio, READS } = require("./color"
 const { named, readHead, readJson, readText } = require("./files");
 const { fault, note } = require("./faults");
 const { familyOf, factOf, object, own, listOf } = require("./fontscss");
+const { withoutKeys } = require("./keys");
 const { UNSHOWN } = require("./unseen");
 
 const JSON_MOST = 4 * 1024 * 1024;
@@ -79,7 +80,7 @@ const isThere = (file) => Boolean(fs.lstatSync(file, { throwIfNoEntry: false }))
 // stands for its folder. A run of easybrandkit with a list of steps leaves the kit in brand/.
 function filesOf(given) {
   const stat = fs.statSync(given, { throwIfNoEntry: false });
-  if (!stat) return { fault: `There is no brand folder ${named(given)}; give the folder easybrandkit made` };
+  if (!stat) return { fault: `There is no brand folder ${named(withoutKeys(given))}; give the folder easybrandkit made` };
   if (!stat.isDirectory() && !NAMES.includes(path.basename(given)))
     return { fault: `${named(given)} is neither a brand folder nor its brand.json; give the folder easybrandkit made` };
   const folders = stat.isDirectory() ? [given, path.join(given, "brand")] : [path.dirname(given)];

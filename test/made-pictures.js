@@ -113,6 +113,25 @@ function jpeg({ before = [], behind = "", lines = 8, coded = Buffer.from([0x3f])
     latin(behind),
   ]);
 }
+// A picture of one grey, `side` points wide and high, drawn in `scans` passes: one that has it all
+// and others that hold nothing but the word that they do.
+function passes(scans, side = 64) {
+  const blocks = Math.ceil(side / 8) ** 2;
+  const table = (kind, sign) => Buffer.concat([Buffer.from([kind, 1]), Buffer.alloc(15), Buffer.from([sign])]);
+  // "So many blocks have nothing", 14 bits of the number behind a 0, for 16,384 to 32,767 of them.
+  let bits = "";
+  for (let left = blocks; left > 0; left -= 32_767) bits += `0${(Math.min(Math.max(left, 16_384), 32_767) - 16_384).toString(2).padStart(14, "0")}`;
+  const nothing = Buffer.from((bits.match(/.{1,8}/g) || []).map((each) => parseInt(each.padEnd(8, "1"), 2)));
+  const coded = Buffer.from([...nothing].flatMap((byte) => (byte === 0xff ? [byte, 0] : [byte])));
+  const empty = Buffer.concat([jpegPart(0xda, Buffer.from([1, 1, 0, 1, 63, 0])), coded]);
+  return Buffer.concat([
+    Buffer.from([0xff, 0xd8]), jpegPart(0xdb, Buffer.concat([Buffer.from([0]), Buffer.alloc(64, 1)])),
+    jpegPart(0xc2, Buffer.concat([Buffer.from([8]), u16(side), u16(side), Buffer.from([1, 1, 0x11, 0])])),
+    jpegPart(0xc4, table(0x00, 0)), jpegPart(0xc4, table(0x10, 0xe0)),
+    jpegPart(0xda, Buffer.from([1, 1, 0, 0, 0, 0])), Buffer.alloc(Math.ceil(blocks / 8)),
+    ...Array.from({ length: scans - 1 }, () => empty), Buffer.from([0xff, 0xd9]),
+  ]);
+}
 const JFIF = jpegPart(0xe0, Buffer.concat([latin("JFIF\0"), Buffer.from([1, 1, 0, 0, 1, 0, 1, 0, 0])]));
 const app1 = (tiff) => jpegPart(0xe1, Buffer.concat([latin("Exif\0\0"), tiff]));
 const xmpPart = (text) => jpegPart(0xe1, latin(`http://ns.adobe.com/xap/1.0/\0${text}`));
@@ -194,6 +213,7 @@ function heic({ w = 4032, h = 3024, tiff = exif(), turned = 0 } = {}) {
 }
 
 module.exports = {
+  passes,
   latin,
   u16,
   u32,

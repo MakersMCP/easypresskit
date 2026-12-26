@@ -11,12 +11,12 @@
 
 const { fault, note, refusal } = require("./faults");
 const { MOST, readFont } = require("./fontfile");
-const { readFontsCss, familyIn, sameName } = require("./fontscss");
+const { readFontsCss, familyIn, systemFamilies, sameName } = require("./fontscss");
 const { withoutForms } = require("./cmapcut");
 const { woff2WithoutForms } = require("./woff2cut");
 const { nameless, namesOf, fromWoff } = require("./nameless");
 const { freeName } = require("./paths");
-const { list, count, shown, slug } = require("./text");
+const { list, count, namesUpTo, shown, slug } = require("./text");
 
 // The most files a kit takes. A family for Japanese comes in some 120 parts for each weight,
 // of which the page gets those its words need; any other in one file a weight.
@@ -136,6 +136,8 @@ function named(faces) {
 // Families that stand for a font instead of naming one.
 const GENERIC = /^(?:system-ui|-apple-system|blinkmacsystemfont|ui-[a-z-]+|sans-serif|serif|monospace|cursive|fantasy)$/i;
 
+const NOTHING_TO_BRING = "Where it uses fonts that every computer has there is no file to bring, and nothing to do.";
+
 // The brand's own fonts that the kit does not have, with the way to them.
 function toldOfMissing(brand, { faces, body }) {
   const wanted = [...new Set([brand.heading, brand.body])].filter((name) => name && !GENERIC.test(name));
@@ -143,8 +145,9 @@ function toldOfMissing(brand, { faces, body }) {
   if (!gone.length) return [];
   const their = `The brand's ${gone.length === 1 ? "font" : "fonts"} ${list(gone)} ${gone.length === 1 ? "is" : "are"} not in`;
   if (body) return [note("first", `${their} the font folder; the page uses ${body.family}.`)];
-  const way = `easyfontkit brings the files: {"url": "${brand.site || "https://..."}"}, then give its folder as "fonts".`;
-  return [note("first", `${their} this kit; the page uses the system's. ${way}`)];
+  // Not every site sends its fonts, and who is told to bring files that are nowhere goes in a circle.
+  const way = `Where the site sends font files, easyfontkit brings them: {"url": "${brand.site || "https://..."}"}, then give its folder as "fonts".`;
+  return [note("first", `${their} this kit; the page uses the system's. ${way} ${NOTHING_TO_BRING}`)];
 }
 
 // What of a fonts.css cannot be had: files that are not there, that are no fonts and that lie
@@ -170,7 +173,17 @@ const toldOfHeld = (held) =>
   });
 
 const FEWER = `a kit takes ${FILES_MOST}, or ${PARTS_MOST} parts of a family that is cut by its letters`;
-const NO_FILE = "The font folder has no font file a page can have; make it again with easyfontkit, or leave fonts out";
+// Why a folder has no font a page can have. Made again it would be as empty where the site sends none.
+function noFile({ kit, missing, broken, outside }) {
+  const none = "The font folder has no font file a page can have";
+  const system = systemFamilies(kit);
+  if (system.length) {
+    const few = namesUpTo(system, 4, ["more font"]);
+    return `${none}: its fonts.json says that the site sends none and uses fonts of the visitor's computer, ${few}. Leave "fonts" out`;
+  }
+  if (missing.length || broken.length || outside) return `${none}; make it again with easyfontkit, or leave "fonts" out`;
+  return `${none}. Most likely the site uses fonts that every computer has, and there is no file to bring: then leave "fonts" out`;
+}
 
 // ─── reading them ─────────────────────────────────────────────────────────
 
@@ -183,7 +196,7 @@ const NO_FILE = "The font folder has no font file a page can have; make it again
 function readFonts(given, { brand }) {
   if (given === null) return { ...NONE, faults: [], notes: toldOfMissing(brand, NONE) };
   const css = readFontsCss(given);
-  if (!css.faces.length) return { ...NONE, faults: [fault(NO_FILE)], notes: [] };
+  if (!css.faces.length) return { ...NONE, faults: [fault(noFile(css))], notes: [] };
   const names = familiesOf(css, brand);
   const [heading, body] = [facesOf(css.faces, names.heading, [600]), facesOf(css.faces, names.body, [400, 700])];
   const wanted = [...new Set([...body.faces, ...heading.faces])];
@@ -250,11 +263,19 @@ const SYSTEM = {
 };
 const systemFor = (lang) => (/^zh-(?:hant|tw|hk|mo)\b/i.test(lang) ? SYSTEM["zh-Hant"] : SYSTEM[lang.split("-")[0]] || "");
 
+// Families that have the accents of every Latin alphabet, Greek and Cyrillic.
+const WHOLE = '"Noto Sans","DejaVu Sans","Liberation Sans",Arial,';
+const isArabicOrHebrew = (lang) => /^(?:ar|fa|ur|he)\b/i.test(lang);
+
 // The families of some words in CSS: that of `font`, a head or a body, then the system's.
-// `systemFirst` puts those of the language before it, for a font without its letters.
-function stackOf(font, lang, { systemFirst = false } = {}) {
+// `systemFirst` puts those of the language before it, for a font without its letters. `whole`
+// is for paper alone, where the computer's first font has not all letters (stand.js). Some of
+// WHOLE have Arabic letters too, and those of the language have the better ones.
+function stackOf(font, lang, { systemFirst = false, whole = false } = {}) {
   const own = font ? `"${font.family}",` : "";
-  return `${systemFirst ? systemFor(lang) : ""}${own}${systemFor(lang)}system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif`;
+  const more = whole ? WHOLE : "";
+  const system = isArabicOrHebrew(lang) ? `${systemFor(lang)}${more}` : `${more}${systemFor(lang)}`;
+  return `${systemFirst ? systemFor(lang) : ""}${own}${system}system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif`;
 }
 
 // The @font-face rules of the faces, their files being in `folder`.
@@ -265,7 +286,8 @@ const facesCss = ({ faces }, folder) =>
     ...(css ? [`unicode-range:${css}`] : []), "font-display:swap}",
   ].join(";")).join("\n");
 
-// What the fonts lack for these words, asked in Chrome (probe.js): { none, missing, arabicBody }.
-const withoutLetters = (studio, fonts, words) => require("./probe").withoutLetters(studio, fonts, words, facesCss(fonts, "fonts/"));
+// What the fonts lack for these words, asked in Chrome (probe.js): { none, missing, arabicBody, stand }.
+const withoutLetters = (studio, fonts, words, { lang = "en", paper = fonts } = {}) =>
+  require("./probe").withoutLetters(studio, fonts, words, { css: facesCss(fonts, "fonts/"), lang, paper });
 
 module.exports = { FILES_MOST, FONT_MOST: MOST, readFonts, fontsFor, withoutLetters, stackOf, facesCss };

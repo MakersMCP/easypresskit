@@ -97,6 +97,24 @@ test(
   },
 );
 
+test("the headline at the foot of a page ends before the count of the pages, however wide its letters are", chrome, async () => {
+  const footOf = async (head, more = {}) => {
+    const { pages, prints } = await drawLetter(kit({ ...written(594), head }, more), browser);
+    assert.equal(pages, 2, head);
+    return prints.foot.words;
+  };
+  const plain = "A lamp that nobody has to charge and that burns all night";
+  assert.equal(await footOf(plain), `Press release: ${plain}`);
+  const cut = await footOf(`${plain} for as long as you ride`);
+  assert.equal([...cut].length, 78);
+  assert.match(cut, /^Press release: A lamp .*\.\.\.$/);
+  // Letters twice as wide: half as many.
+  const wide = await footOf("充電のいらない自転車のランプ".repeat(8));
+  assert.match(wide, /\.\.\.$/);
+  assert.ok([...wide].length <= 56, wide);
+  assert.ok([...(await footOf("WWWW MMMM ".repeat(12).trim()))].length < 70);
+});
+
 test("the paper is the one asked for, and in Arabic the page stands from the right with its address from the left", chrome, async () => {
   for (const [paper, sides] of [
     ["a4", [595, 842]],

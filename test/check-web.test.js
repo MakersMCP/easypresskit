@@ -12,6 +12,7 @@ const { zip } = require("./made-zips");
 const { jpeg, png, exif, somewhere, app1 } = require("./made-pictures");
 const { readPlace, writtenOf, answerOf } = require(path.join(LIB, "check"));
 const { MOST } = require(path.join(LIB, "checkweb"));
+const { NAME } = require(path.join(LIB, "fetch"));
 
 const NOW = Date.UTC(2026, 11, 24, 12);
 const PAGE = "http://lanternfish.example/press";
@@ -80,7 +81,7 @@ test("the three files, and check.json's members", async (t) => {
   assert.deepEqual(record, {
     kit: "easypresskit", check: 1, format: 1, page: PAGE, read: "2026-12-24", site: true, letters: found.letters, judged: true,
     in_part: false,
-    to_fix: ["`gone.zip` answers 404"], silent: [], measured: [], read_by_rules: [],
+    to_fix: ["`gone.zip` answers 404"], silent: [], not_asked: [], measured: [], read_by_rules: [],
     not_found_by_rules: ["price", "mail", "day of release", "credits"], notes: [],
     files: [
       {
@@ -143,7 +144,7 @@ test("files that gave no answer are no fault of the page", { timeout: 60_000 }, 
     {
       "/press": html(`${WORDS}${names.map((name) => `<a href="${name}.zip">${
         name}</a> `).join("")}<a href="http://dead.example/a.zip">a</a>
-        <a href="http://gone.example/b.zip">b</a><a href="http://127.0.0.1:9/c.zip">c</a>`),
+        <a href="http://gone.example/b.zip">b</a>`),
       "/403.zip": turned(403), "/429.zip": turned(429), "/500.zip": turned(500), "/silent.zip": () => {},
       "/inside.zip": [302, { location: "http://169.254.169.254/latest/" }, ""],
       "/local.zip": [302, { location: "http://127.0.0.1/a" }, ""],
@@ -160,10 +161,144 @@ test("files that gave no answer are no fault of the page", { timeout: 60_000 }, 
     "`local.zip` (it led to an address that is not on the public internet)",
     "`loop.zip` (more than 5 redirects)", "`cut.zip` (the connection was closed)", "`a.zip` (no answer in time)",
     "`b.zip` (its host was not found)",
+  ]);
+  assert.deepEqual(found.unasked, []);
+  const line = said(found).find((one) => one.includes("did not answer us"));
+  assert.match(line, /^10 files did not answer us: `403\.zip` \(403\), .* and 4 more\. A browser may get them all the same\.$/);
+});
+
+test("a file at an address nobody outside can open is a fault of the page, and it is not asked for", async (t) => {
+  const hosts = ["localhost", "127.0.0.1", "10.0.0.5..", "192.168.0.7:8080", "[::1]", "nas.local", "files", "user:word@172.16.0.9"];
+  const { asked } = await site(t, {
+    "/press": html(`${WORDS}${hosts.map((host, n) => `<a href="http://${host}/${n}.zip">x</a> `).join("")}
+      <img src="http://localhost/rain.jpg"><a href="http://localhost:3000/shop">Shop</a>`),
+  });
+  const found = await check();
+  assert.deepEqual(found.toFix, [
+    ...hosts.map((_, n) => `\`${n}.zip\` is linked at an address nobody outside can open`),
+    "`rain.jpg` is linked at an address nobody outside can open",
+    "the link to `7.zip` holds a user name and a password, which everybody who opens the page can read",
+  ]);
+  assert.deepEqual([found.silent, found.unasked, found.notes], [[], [], []]);
+  assert.deepEqual(asked.map((one) => one.at || one.name), ["lanternfish.example", "lanternfish.example/press"]);
+  assert.ok(said(found).includes("To fix"));
+  assert.ok(said(found).at(-2).startsWith("Your next call, once this is mended"));
+});
+
+test("a link that holds a user name or a password is a fault, told without either, of a file, of a picture and of any page", async (t) => {
+  const { asked } = await site(t, {
+    "/press": html(`${WORDS}<a href="http://ada:plantedpass@files.example/a.zip">a</a> <a href="http://plantedname@files.example/b.zip">b</a>
+      <a href="http://:plantedpass@files.example/c.zip">c</a> <a href="https://ada:plantedpass@files.example/all/">Media kit</a>
+      <img src="http://ada:plantedpass@files.example/d.jpg">`),
+  });
+  const found = await check();
+  const line = (name, what) => `the link to \`${name}\` holds ${what}, which everybody who opens the page can read`;
+  const both = "a user name and a password";
+  assert.deepEqual(found.toFix,
+    [line("a.zip", both), line("b.zip", "a user name"), line("c.zip", "a password"), line("all", both), line("d.jpg", both)]);
+  assert.deepEqual([found.silent, found.unasked], [[], []]);
+  assert.deepEqual(asked.filter((one) => one.at).map((one) => one.at), ["lanternfish.example/press"]);
+  assert.doesNotMatch([...writtenOf(found).map(({ text }) => text), ...said(found)].join("\n"), /planted/);
+});
+
+test("past ten files at such addresses the rest is counted", async (t) => {
+  const all = (host) => Array.from({ length: 12 }, (_, n) => `<a href="http://${host}/${n}.zip">x</a>`).join("");
+  await site(t, { "/press": html(WORDS + all("localhost")), "/one": html(WORDS + all("ada@files.example")) });
+  const lines = (await check()).toFix;
+  assert.deepEqual([lines.length, lines.at(-1)], [11, "2 more files are linked at such an address"]);
+  assert.equal((await check("http://lanternfish.example/one")).toFix.at(-1), "2 more links hold a user name or a password");
+});
+
+test("a file the check may not ask for from here is told as not asked for, with why, and is no fault of the page", async (t) => {
+  const { asked } = await site(
+    t,
+    {
+      "/press": html(`${WORDS}<a href="http://files.example:8080/a.zip">a</a> <a href="http://inner.example/b.zip">b</a>
+        <a href="http://8.8.8.8:9/c.zip">c</a>`),
+      "/one": html(`${WORDS}<a href="http://files.example:8080/a.zip">a</a>`),
+    },
+    { names: { "inner.example": ["10.0.0.7"] } },
+  );
+  const found = await check();
+  assert.deepEqual([found.toFix, found.silent, found.notes], [[], [], []]);
+  assert.deepEqual(found.unasked, [
+    "`a.zip` (it is on port 8080, not 80 or 443)", "`b.zip` (it is at 10.0.0.7, an address not on the public internet)",
     "`c.zip` (it is on port 9, not 80 or 443)",
   ]);
-  const line = said(found).find((one) => one.includes("did not answer us"));
-  assert.match(line, /^11 files did not answer us: `403\.zip` \(403\), .* and 5 more\. A browser may get them all the same\.$/);
+  assert.ok(said(found).includes(`3 files were not asked for: ${found.unasked.join(", ")}. Try them in a browser.`));
+  assert.ok(said(found).includes("Nothing to fix among what was measured."));
+  assert.ok(!said(found).some((line) => /did not answer|^Your next call/.test(line)));
+  assert.deepEqual(JSON.parse(writtenOf(found)[2].text).not_asked, found.unasked);
+  assert.deepEqual(asked.map((one) => one.at || one.name), ["lanternfish.example", "lanternfish.example/press"]);
+  const one = await check("http://lanternfish.example/one");
+  assert.ok(said(one).includes("1 file was not asked for: `a.zip` (it is on port 8080, not 80 or 443). Try it in a browser."));
+});
+
+test("no file and no answer of a check holds what stood behind a \"?\", a \"#\" or before an \"@\" of an address", async (t) => {
+  const planted = "?key=plantedkey#plantedhash";
+  const routes = {
+    "/": html(`${WORDS}<a href="/moved${planted}">Press</a>`),
+    "/moved": [302, { location: `http://lanternfish.example/press${planted}` }, ""],
+    "/press": html(`${WORDS}<a href="a.zip${planted}">a</a> <a href="gone.zip?plantedkey">g</a>
+      <a href="http://ada:plantedpass@files.example/b.zip${planted}">b</a> <a href="http://files.example:9/c.zip${planted}">c</a>
+      <a href="/brand-kit${planted}">Brand kit</a> <a href="https://files.example/brand-kit${planted}">Brand kit</a>`),
+    "/a.zip": file(zip([["logo.svg"]])),
+    "/none": html(WORDS),
+  };
+  await site(t, routes, { names: { "nowhere.example": [] } });
+  const whole = (found) =>
+    [false, true].flatMap((piped) => {
+      const { text, json } = answerOf(found, { dir: "x", said: "", piped });
+      // Only the words of the next call, which goes back to who gave the address, may hold it.
+      return [piped ? text : text.split("\n").slice(0, -1).join("\n"), JSON.stringify(json)];
+    }).concat(writtenOf(found).map(({ text }) => text)).join("\n");
+  const found = await check(`http://lanternfish.example/press${planted}`);
+  assert.doesNotMatch(whole(found), /planted/);
+  const record = JSON.parse(writtenOf(found)[2].text);
+  assert.deepEqual([record.page, record.query], ["http://lanternfish.example/press", true]);
+  assert.deepEqual(record.files.map(({ url, query }) => [url, query]), [
+    ["http://lanternfish.example/a.zip", true], ["http://lanternfish.example/gone.zip", true],
+    ["http://files.example/b.zip", true], ["http://files.example:9/c.zip", true],
+  ]);
+  // By a home page's link and a redirect.
+  const led = await check("http://lanternfish.example/#plantedhash");
+  assert.match(led.notes[0], /led to `lanternfish\.example\/press`, and that was checked/);
+  assert.doesNotMatch(whole(led), /planted/);
+  assert.equal(JSON.parse(writtenOf(led)[2].text).query, true);
+  assert.equal("query" in JSON.parse(writtenOf(await check("http://lanternfish.example/none"))[2].text), false);
+  // What a refusal says, of the address given and of one it leads to.
+  routes["/moved"] = [302, { location: `http://ada:plantedpass@nowhere.example/${planted}` }, ""];
+  routes["/away"] = [302, { location: `http://nowhere.example/${planted}` }, ""];
+  assert.doesNotMatch(whole(await check("http://lanternfish.example/")), /planted/);
+  for (const at of ["not-there", "moved", "away"]) {
+    const { message } = await check(`http://lanternfish.example/${at}${planted}`).then(() => assert.fail(at), (err) => err);
+    assert.match(message, /^lanternfish\.example\//);
+    assert.doesNotMatch(message, /planted/);
+  }
+});
+
+test("a page whose first line is longer than page.md takes has its beginning there", async (t) => {
+  await site(t, { "/press": html(`<p>Lanternfish One ${"word ".repeat(200_000)}`) });
+  const page = writtenOf(await check())[1].text;
+  assert.match(page, /\n```text\nLanternfish One word word /);
+  assert.match(page, /\nThe rest of the page was left out: its first 400,000 letters stand here\.\n$/);
+});
+
+test("a check says by its name who asks and where to read of it", async (t) => {
+  const { asked } = await site(t, { "/press": html(`${WORDS}<a href="a.zip">a</a>`), "/a.zip": file(zip([["a.txt"]])) });
+  await check();
+  const names = asked.filter((one) => one.headers).map((one) => one.headers["user-agent"]);
+  assert.deepEqual(new Set(names), new Set([NAME]));
+});
+
+test("of a page whose addresses are longer than a check keeps the first are read, and that is said", async (t) => {
+  const { files, bytes } = MOST;
+  t.after(() => Object.assign(MOST, { files, bytes }));
+  MOST.files = 0;
+  const links = Array.from({ length: 3000 }, (_, n) => `<a href="${n}.zip">x</a>`).join("");
+  await site(t, { "/press": html(`<base href="http://lanternfish.example/${"a".repeat(4000)}/">${WORDS}${links}`) });
+  const more = "This page holds more links and pictures than a check reads: the first of them were read, and the rest is not told of.";
+  assert.ok((await check()).notes.includes(more));
 });
 
 test("a ZIP is told by its end where the host gives parts, else by its first files", async (t) => {
@@ -215,7 +350,8 @@ test("60 files are asked for, linked ones first, six at a time, and of each its 
   assert.equal(asked.length, 60);
   assert.equal(asked.slice(0, 40).filter((url) => url.startsWith("/linked")).length, 40);
   assert.equal(most, 6);
-  assert.deepEqual(found.notes, ["80 files hang on this page, and 60 were asked for, those it links to first."]);
+  assert.deepEqual(found.notes, ["80 files hang on this page, and 60 were looked at, those it links to first. " +
+    "Not looked at: `shown-20.jpg`, `shown-21.jpg`, `shown-22.jpg`, `shown-23.jpg`, `shown-24.jpg`, `shown-25.jpg` and 14 more."]);
   assert.equal(found.files[0].bytes, 9_000_000);
 });
 
@@ -229,7 +365,9 @@ test("once the bytes or the time of a check are used up, what was not asked for 
   const found = await check();
   const left = found.files.filter(({ state }) => state === "not asked").length;
   assert.ok(left > 8 && left < 20, String(left));
-  assert.deepEqual(found.notes, [`${left} files were not asked for, as the time or the bytes of one check were used up.`]);
+  const names = found.files.filter(({ state }) => state === "not asked").map(({ name }) => `\`${name}\``);
+  assert.deepEqual(found.notes, [`${left} files were not asked for, as the time or the bytes of one check were used up: ` +
+    `${names.slice(0, 6).join(", ")} and ${left - 6} more. Try them in a browser.`]);
   assert.equal(found.silent.length, 0, "and none is said not to have answered");
 });
 
@@ -248,7 +386,7 @@ test("20 hosts whose names never answer hold a check no longer than its time", {
   const count = (state) => found.files.filter((one) => one.state === state).length;
   assert.equal(count("silent") + count("not asked"), 20);
   assert.ok(count("silent") >= 6 && count("not asked") > 0);
-  assert.match(found.notes[0], /^\d+ files were not asked for, as the time or the bytes of one check were used up\.$/);
+  assert.match(found.notes[0], /^\d+ files were not asked for, as the time or the bytes of one check were used up: `a\.zip`, /);
   assert.deepEqual(found.toFix, []);
 });
 
@@ -278,6 +416,161 @@ test("a home page's link is followed once, and that is said; without one the pag
     /could not be read \(it led to an address that is not on the public internet\), so/);
   // The first page of a press site is a press page.
   assert.deepEqual((await check("http://press.lanternfish.example/")).notes, []);
+});
+
+// A page behind a login is read as a program gets it: the door.
+const LOGIN = '<h1>Sign in</h1><form>Name <input name=n> Password <input type="Password" name=p><button>Go</button></form>';
+
+test("an address that leads on to a login says so, and the login is a fault of the page and not a press page that lacks things", async (t) => {
+  await site(t, {
+    "/press": (request, response) => response.writeHead(302, { location: "/login?back=S3CRET" }).end(),
+    "/login": html(LOGIN),
+    "/shut": html(LOGIN),
+  });
+  const found = await check("http://lanternfish.example/press?key=S3CRET");
+  const led = "lanternfish.example/press led on to `lanternfish.example/login`, and that one was read. Look whether it is the page you mean.";
+  const door = `the page asks for a password and gives nothing else a writer looks for, in ${found.letters} letters of words`;
+  const lines = said(found);
+  assert.deepEqual(lines.slice(1, 4), [led, "To fix", `  ${door}`]);
+  assert.ok(!lines.some((line) => line.startsWith("Not found by our rules")));
+  const [report, , json] = writtenOf(found).map(({ text }) => text);
+  assert.ok(report.startsWith(`# Check of a press page\n\n${found.first}\n\n${led}\n\n## To fix\n\n- ${door}\n`), report);
+  assert.deepEqual([JSON.parse(json).to_fix, JSON.parse(json).notes], [[door], [led]]);
+  assert.equal(`${lines.join("\n")}${report}${json}`.replace(/^\{"check".*$/m, "").includes("S3CRET"), false);
+  // One that answers with the login itself led nowhere.
+  const shut = await check("http://lanternfish.example/shut");
+  assert.deepEqual([shut.notes, shut.toFix], [[], [door]]);
+});
+
+test("a press page with a small login in its head and a full text stays right", async (t) => {
+  await site(t, { "/press": html(`${LOGIN}${WORDS.repeat(2)}`), "/kept": html(`<template>${LOGIN}</template>${WORDS}`) });
+  const found = await check();
+  assert.ok(found.letters >= 600);
+  assert.deepEqual([found.toFix, found.notes], [[], []]);
+  assert.ok(found.notFound.includes("price"));
+  // What a page keeps for later nobody is asked for.
+  assert.deepEqual((await check("http://lanternfish.example/kept")).toFix, []);
+});
+
+test("a short page with a field for a password is no door where it gives what a writer looks for, or hides the field", async (t) => {
+  const short = (...more) => html(`${LOGIN}<h2>Lanternfish One</h2>${more.join("")}`);
+  await site(t, {
+    "/kit": short('<a href="kit.zip">Kit</a>'), "/kit.zip": file(zip([["logo.svg"]])),
+    "/price": short("<p>Price: 89 euros"), "/day": short("<p>On sale from 3 March 2027"),
+    "/mail": short("<p>press@lanternfish.example"), "/write": short('<a href="mailto:press@lanternfish.example">Write to us</a>'),
+    "/more": short('<a href="https://www.dropbox.com/sh/1">Media kit</a>'),
+    "/ja": html(`${LOGIN}${"<p>自転車のライトは夕暮れになると自動的に点灯し、車輪で充電されます。".repeat(8)}`),
+    "/hidden": html(`<div style="display:none">${LOGIN}</div><h2>Lanternfish One</h2>`),
+    // What stands in the form itself, and a file that is gone, give a writer nothing.
+    "/help": html(`${LOGIN.replace("</form>", '<p>Forgotten? <a href="mailto:it@lanternfish.example">it@lanternfish.example</a></form>')}`),
+    "/gone": short('<a href="no.zip">Kit</a>'),
+  });
+  const asks = "the page has a field for a password";
+  for (const name of ["kit", "price", "day", "mail", "write", "more", "ja"]) {
+    const found = await check(`http://lanternfish.example/${name}`);
+    assert.ok(found.letters < 600, name);
+    assert.deepEqual([found.toFix, found.measured.includes(asks), found.notFound.length > 0], [[], true, true], name);
+  }
+  const hidden = await check("http://lanternfish.example/hidden");
+  assert.deepEqual([hidden.toFix, hidden.measured], [[], []]);
+  for (const name of ["help", "gone"]) {
+    const found = await check(`http://lanternfish.example/${name}`);
+    assert.match(found.toFix[0], /^the page asks for a password and gives nothing else/, name);
+    assert.deepEqual([found.measured.includes(asks), found.notFound], [false, []], name);
+  }
+});
+
+// What a check says and writes, all of it.
+const whole = (found) => [...writtenOf(found).map(({ text }) => text), ...said(found).slice(0, -1), JSON.stringify(answerOf(found, { dir: "x", said: "" }).json)].join("\n");
+
+test("no login and no key of a link is told where its words are its own address, and none is a mail address", async (t) => {
+  const link = (href, words = href) => `<p><a href="${href}">${words}</a>`;
+  await site(t, {
+    "/press": html(`${WORDS}${link("http://ada:PLANTED@files.example/z.zip")}${link("http://ada:PL%C3%84NTED@files.example/y.zip", "ada:PLÄNTED@files.example/y.zip")}
+      ${link("https://www.dropbox.com/sh/1?rlkey=KEYED")}${link("https://www.dropbox.com/sh/2?rlkey=KEYED", "dropbox.com/sh/2?rlkey=KEYED")}
+      ${link("a.zip?token=KEYED", "http://lanternfish.example/a.zip?token=KEYED")}
+      <p>Price: 89 euros at http://ada:PLANTED@shop.example/?key=1 <p>see http://bob:PLANTED@files.example <p>press@lanternfish.example`),
+    "/a.zip": file(zip([["logo.svg"]])),
+    "/": html(`${WORDS}${link("/press?key=KEYED", "press")}`),
+  });
+  const found = await check();
+  assert.doesNotMatch(whole(found), /PLANTED|ÄNTED|%C3%84NTED/);
+  // page.md has the words of the page as they are but for a login.
+  const page = writtenOf(found)[1].text;
+  assert.ok(page.includes("dropbox.com/sh/2?rlkey=KEYED"));
+  assert.doesNotMatch(whole(found).replace(page, ""), /KEYED/);
+  assert.deepEqual(found.said.mails, ["press@lanternfish.example"]);
+  assert.deepEqual(found.files.map(({ name, state }) => [name, state]), [["z.zip", "not asked"], ["y.zip", "not asked"], ["a.zip", "ok"]]);
+  const { files } = JSON.parse(writtenOf(found)[2].text);
+  assert.deepEqual(files.map(({ words }) => words),
+    ["http://...@files.example/z.zip", "...@files.example/y.zip", "http://lanternfish.example/a.zip?..."]);
+  assert.ok(found.measured.some((line) => line.startsWith("links that may hold more: `https://www.dropbox.com/sh/1?...` (`dropbox.com`); `dropbox.com/sh/2?...`")));
+  assert.deepEqual(found.byRules[0], { what: "price", quote: "Price: 89 euros at http://...@shop.example/?..." });
+  assert.match(page, /\nsee http:\/\/\.\.\.@files\.example\n/);
+});
+
+test("a login is told of a server for files, of a film and of a picture in each of its sizes, and so is an address inside", async (t) => {
+  const login = (name) => [`the link to \`${name}\` holds a user name and a password, which everybody who opens the page can read`];
+  const inside = (name) => [`\`${name}\` is linked at an address nobody outside can open`];
+  const pages = [
+    ['<a href="ftp://press:PLANTED@files.example/kit.zip">Media kit</a>', login("kit.zip")],
+    ['<a href="sftp://press:PLANTED@files.example/kit.zip">Media kit</a>', login("kit.zip")],
+    ['<video controls src="http://ada:PLANTED@files.example/f.mp4"></video>', login("f.mp4")],
+    ['<video><source src="http://ada:PLANTED@files.example/f.webm"></video>', login("f.webm")],
+    ['<img src="http://ada:PLANTED@files.example/a.jpg" srcset="b.jpg 800w">', login("a.jpg")],
+    ['<picture><source srcset="http://ada:PLANTED@files.example/a.webp 2x"><img src="b.jpg"></picture>', login("a.webp")],
+    ['<img src="http://localhost/c.jpg" srcset="b.jpg 800w">', inside("c.jpg")],
+    ['<video src="http://localhost:3000/f.mp4"></video>', inside("f.mp4")],
+    // A server for files at home and a frame are no file that somebody was to take.
+    ['<a href="ftp://localhost/kit.zip">Kit</a><iframe src="http://localhost/x"></iframe>', []],
+  ];
+  const { asked } = await site(t, { "/b.jpg": file(jpeg()), ...Object.fromEntries(pages.map(([more], at) => [`/${at}`, html(WORDS + more)])) });
+  for (const [at, [more, toFix]] of pages.entries()) {
+    const found = await check(`http://lanternfish.example/${at}`);
+    assert.deepEqual(found.toFix, toFix, more);
+    assert.doesNotMatch(whole(found), /PLANTED/, more);
+  }
+  assert.ok(asked.filter((one) => one.at).every((one) => /^lanternfish\.example\/(?:\d|b\.jpg)$/.test(one.at)));
+});
+
+test("a \"?\" that a link writes as a part of the name ends it in all that is told, and check.json says that more stood there", async (t) => {
+  await site(t, {
+    "/press": html(`${WORDS}<a download href="kit.zip%3Ftoken=PLANTED">Kit</a> <img src="photo%3Ftoken=PLANTED%26n=1.jpg">
+      <a download href="all.zip%23k=PLANTED">All</a> <a href="Take%20%231.jpg">one</a> <a download href="/%3Ftoken=PLANTED">x</a> <a href="/press-kit%3Fk=PLANTED/logo">Logo</a>`),
+    "/shut": (request, response) => response.writeHead(302, { location: "/in%3Fkey=PLANTED" }).end(), "/in%3Fkey=PLANTED": html(WORDS),
+  });
+  const found = await check();
+  assert.doesNotMatch(whole(found), /PLANTED/);
+  assert.deepEqual(found.toFix, ["kit.zip", "all.zip", "Take #1.jpg", "lanternfish.example", "photo"].map((name) => `\`${name}\` answers 404`));
+  const files = new Map(JSON.parse(writtenOf(found)[2].text).files.map(({ name, url, query }) => [name, [url, query]]));
+  assert.deepEqual(files.get("kit.zip"), ["http://lanternfish.example/kit.zip", true]);
+  assert.deepEqual(files.get("photo"), ["http://lanternfish.example/photo", true]);
+  assert.deepEqual(files.get("Take #1.jpg"), ["http://lanternfish.example/Take%20%231.jpg", undefined]);
+  const led = await check("http://lanternfish.example/shut");
+  assert.match(led.notes[0], /led on to `lanternfish\.example\/in`/);
+  assert.doesNotMatch(whole(led), /PLANTED/);
+});
+
+test("a link to a page nobody outside can open is not recommended as one that may hold more", async (t) => {
+  await site(t, { "/press": html(`${WORDS}<a href="http://localhost:3000/press-kit">Press kit</a>`) });
+  const found = await check();
+  assert.deepEqual([found.toFix, found.measured], [[], []]);
+});
+
+test("https, www., a slash and the case of a host make no other page, and another path or host does", async (t) => {
+  const to = (location) => (request, response) => response.writeHead(301, { location }).end();
+  await site(t, {
+    "lanternfish.example/press": to("http://www.Lanternfish.example/press/?from=a#top"), "/press/": html(WORDS),
+    "lanternfish.example/kit": to("http://press.lanternfish.example/kit"), "press.lanternfish.example/kit": html(WORDS),
+    "/": to("/en/"), "/en/": html(`${WORDS}<a href="/press/">Press</a>`),
+  });
+  const same = await check();
+  assert.deepEqual([same.address, same.notes], ["http://www.lanternfish.example/press/?from=a#top", []]);
+  assert.match((await check("http://lanternfish.example/kit")).notes[0], /kit led on to `press\.lanternfish\.example\/kit`, and that one was read/);
+  const home = await check("http://lanternfish.example/");
+  assert.equal(home.notes.length, 2);
+  assert.match(home.notes[0], /^lanternfish\.example led on to `lanternfish\.example\/en`, and that one was read\./);
+  assert.match(home.notes[1], /its link `Press` led to `lanternfish\.example\/press`, and that was checked\.$/);
 });
 
 test("a page made by a script is not judged, and nothing of it is called missing", async (t) => {

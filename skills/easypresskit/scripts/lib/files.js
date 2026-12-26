@@ -57,7 +57,8 @@ function readBytes(file, most, what, options) {
     file,
     (fd, { size }) => {
       const over = (words) => cannotRead(file, `it holds ${words}, and ${what} may hold ${sizeText(most)}`, "EFBIG");
-      if (size > most) throw over(sizeText(size));
+      // One a little larger would be told as "4 MiB" of 4 MiB.
+      if (size > most) throw over(sizeText(size) === sizeText(most) ? "more" : sizeText(size));
       const chunks = [];
       let total = 0;
       for (;;) {

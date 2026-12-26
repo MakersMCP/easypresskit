@@ -33,8 +33,10 @@ const hundredth = (value) => Math.round(value * 100);
 
 // ─── what every page has ──────────────────────────────────────────────────
 
-const plainCss = ({ theme, fonts, lang }) => {
-  const [head, body] = [stackOf(fonts.head, lang), stackOf(fonts.body, lang)];
+// A word wider than its place is broken there, and "anywhere" tells a grid so too: by
+// "break-word" a column would grow with it and leave the page.
+const plainCss = ({ theme, fonts, lang, whole }) => {
+  const [head, body] = [stackOf(fonts.head, lang, { whole }), stackOf(fonts.body, lang, { whole })];
   const tall = isTall(lang);
   return `
 :root{--ground:${theme.ground};--ink:${theme.ink};--soft:${theme.soft};--line:${theme.line};--mark:${theme.mark};
@@ -42,7 +44,7 @@ const plainCss = ({ theme, fonts, lang }) => {
 *{box-sizing:border-box}
 html{font:400 1.0625rem/${lineHeight(lang)} ${body};
   color:var(--ink);background:var(--ground);-webkit-text-size-adjust:100%}
-body{margin:0;overflow-wrap:break-word${isJapanese(lang) ? ";word-break:auto-phrase;line-break:strict" : ""}}
+body{margin:0;overflow-wrap:anywhere${isJapanese(lang) ? ";word-break:auto-phrase;line-break:strict" : ""}}
 h1,h2,h3,.said{font-family:${head};
   font-weight:${fonts.head ? fonts.head.weight : 600};line-height:${tall ? 1.4 : 1.16};margin:0;text-wrap:balance}
 h4{font:inherit;font-weight:700;margin:1.5em 0 .35em}
@@ -62,7 +64,7 @@ figcaption{padding-top:.55rem;font-size:.94rem;line-height:${tall ? 1.65 : 1.5};
 .files a{color:var(--ink)}
 bdi{unicode-bidi:isolate}
 .nb{white-space:nowrap}
-.break{overflow-wrap:anywhere}
+.stamp .nb{white-space:normal;display:inline-block}
 .flush{margin:0}
 .tight{margin-bottom:.4rem}
 .below{margin-bottom:1.2rem}
@@ -95,12 +97,14 @@ nav li{margin:0}
 // ─── the parts ────────────────────────────────────────────────────────────
 
 // How wide a word is about, in em: capitals are wider, and an m, a w and their like in other
-// writings are about as wide as they are high. One of more than MOST_LETTERS, as an
+// writings, as every letter of Chinese and Japanese, are about as wide as they are high. One of more than MOST_LETTERS, as an
 // address, is broken wherever its line ends, and a writing without spaces is never one word.
 const MOST_LETTERS = 24;
 const BETWEEN_WORDS = /[\s\p{Pd}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+/u;
 const WIDE = /^[mwæœωжмшщыюф@%]/iu;
-const widthOfLetter = (letter) => (WIDE.test(letter) ? 0.9 : 0.58) + (/^\p{Lu}/u.test(letter) ? (WIDE.test(letter) ? 0.1 : 0.2) : 0);
+const SQUARE = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\uff01-\uff5e]/u;
+const widthOfLetter = (letter) =>
+  (SQUARE.test(letter) ? 1 : WIDE.test(letter) ? 0.9 : 0.58) + (/^\p{Lu}/u.test(letter) ? (WIDE.test(letter) ? 0.1 : 0.2) : 0);
 const widthOf = (word) => clusters(word).reduce((width, letter) => width + widthOfLetter(letter), 0);
 const widest = (texts, most = Infinity) =>
   Math.max(0, ...texts.flatMap((text) => text.split(BETWEEN_WORDS)).map((word) => widthOf(clusters(word).slice(0, most).join(""))));
@@ -119,7 +123,7 @@ const SHARE = 38;
 const TWO = 30;
 const PRINTED = 51; // the width of the type on A4, in rem of the paper
 const isTwoWide = (facts, wide) => 2 * rowWidth(facts) + 3 <= wide;
-const factsCss = ({ theme, fonts, lang, press: { facts } }) => `
+const factsCss = ({ theme, fonts, lang, whole, press: { facts } }) => `
 .facts{container-type:inline-size}
 .tables{display:grid;grid-template-columns:minmax(0,1fr);gap:0 clamp(1.6rem,3.4vw,3rem);align-items:start}
 .few{max-width:${Math.max(40, rowWidth(facts)).toFixed(1)}em}
@@ -142,11 +146,11 @@ th{font-weight:400;color:var(--soft);width:${SHARE}%;padding-inline-end:1.1rem;o
 .take .all>:last-child{margin-bottom:0}
 .n{color:var(--soft);font-size:.94rem;margin-bottom:.2rem}
 blockquote{margin:1.4em 0;padding:0}
-blockquote p{font-family:${stackOf(fonts.head, lang)};font-size:1.22rem;line-height:${isTall(lang) ? 1.65 : 1.42};margin:0 0 .3em}
+blockquote p{font-family:${stackOf(fonts.head, lang, { whole })};font-size:1.22rem;line-height:${isTall(lang) ? 1.65 : 1.42};margin:0 0 .3em}
 blockquote .by{font:inherit;font-size:.97rem}
 #quotes blockquote:first-of-type{margin-top:0}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));gap:1.8rem 2.4rem}
-.person{display:grid;gap:.9rem 1.2rem}
+.person{display:grid;grid-template-columns:minmax(0,1fr);gap:.9rem 1.2rem}
 .person.face{grid-template-columns:7.5rem minmax(0,1fr)}
 .person p:last-child{margin-bottom:0}
 .film video{width:100%;background:#000}
@@ -363,8 +367,8 @@ h2,h3,h4,.below,.n{break-after:avoid}
 .lost img{border:0}
 .lostp img{border:.25mm solid var(--line)}
 .reach{border-top-width:.7mm;padding-top:2.5mm!important;margin-top:5mm!important}
-.tables:not(.few){grid-template-columns:${isTwoWide(facts, PRINTED) ? "1fr 1fr" : "1fr"}!important}
-.people{grid-template-columns:1fr 1fr!important}
+.tables:not(.few){grid-template-columns:${isTwoWide(facts, PRINTED) ? "minmax(0,1fr) minmax(0,1fr)" : "minmax(0,1fr)"}!important}
+.people{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
 .wide{margin:0 0 7mm!important}
 .wide figcaption{padding-inline:0!important}
 .wide img,.key img,.first img{width:auto!important;max-height:85mm}
@@ -377,7 +381,7 @@ h2{font-size:13pt!important;margin:0 0 2mm!important}
 .lead{font-size:13pt!important}
 }`;
 
-// press.css of the page `k` (contract 7).
+// press.css of the page `k` (contract 7). `k.whole` is for page.jpg alone (packkit.js).
 function cssOf(k) {
   const arranged = arrange(k.pictures);
   const parts = [
@@ -388,4 +392,4 @@ function cssOf(k) {
   return `${facesCss(k.fonts, "fonts/")}${parts.join("")}\n`.trimStart();
 }
 
-module.exports = { cssOf, rowWidth, logoMove, baseOf, isTall, isJapanese, isFlat };
+module.exports = { cssOf, rowWidth, logoMove, baseOf, isTall, isJapanese, isFlat, widthOfLetter };

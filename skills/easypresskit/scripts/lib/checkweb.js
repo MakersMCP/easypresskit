@@ -2,15 +2,18 @@
 
 // The reading of a press page on the web, for check.js: the page itself, from a home page
 // the press page it leads to, and of each file that hangs on it the first 64 KB. Every
-// address goes through fetch.js, so to the public internet alone.
+// address goes through fetch.js, so to the public internet alone but for the address given.
 
 const { get, unready } = require("./fetch");
 const { guardFor, refusedAddresses } = require("./address");
 const { readInThread } = require("./worker");
 const { headOf } = require("./head");
 const { zipNames } = require("./zipnames");
-const { isRoot, homeLink, FILE_END } = require("./rules");
+const { isRoot, homeLink } = require("./rules");
 const { refusal } = require("./faults");
+const { isWeb, withoutHash, nameOf, isFileLink, addressFault } = require("./pagelinks");
+const { some } = require("./checklines");
+const { keysOut, pathOf } = require("./keys");
 const { quoted, short, count, shown } = require("./text");
 
 const MOST = {
@@ -24,8 +27,8 @@ const MOST = {
 // An address as a line has it: host and path, without what stands behind a "?", which can
 // be a key somebody was given.
 function placeOf(address) {
-  const { host, pathname } = new URL(address);
-  return short(`${host}${pathname === "/" ? "" : pathname.replace(/\/$/, "")}`, 77);
+  const { path } = pathOf(address);
+  return short(`${new URL(address).host}${path === "/" ? "" : path.replace(/\/$/, "")}`, 77);
 }
 
 // Why an address gave nothing, in words that say no more than was seen.
@@ -73,7 +76,8 @@ function textOf({ headers, body }) {
 }
 
 const EMPTY = {
-  title: "", lang: "", lines: [], letters: 0, links: [], pictures: [], media: [], cf: false, scripts: 0, inlineSvg: 0, paths: 0,
+  title: "", lang: "", lines: [], letters: 0, links: [], pictures: [], media: [], cf: false, password: false, forms: [], scripts: 0,
+  inlineSvg: 0, paths: 0,
 };
 const UNSAID = { byRules: [], notFound: [], mails: [], days: [] };
 
@@ -139,7 +143,7 @@ async function fromHome(way, answer, read, { now, given }) {
   const link = homeLink(read.page, answer.url);
   const stay = (notes) => ({ answer, read, notes });
   if (!link) return stay(["This is a home page with no link called Press or Media, so it was read itself."]);
-  const called = quoted(link.text || link.alt || "without words", 77);
+  const called = quoted(keysOut(link.text || link.alt, link.href) || "without words", 77);
   const failed = (why) => stay([`This is a home page; its link ${called} led to a page that ${why}, so the home page was read itself.`]);
   let next;
   try {
@@ -153,37 +157,32 @@ async function fromHome(way, answer, read, { now, given }) {
   return { answer: next, read: await readWords(textOf(next), next.url, { now }), notes: [led] };
 }
 
-// ─── the files ────────────────────────────────────────────────────────────
-
-const withoutHash = (address) => address.split("#")[0];
-// The last part of an address, as the name a person would know the file by.
-function nameOf(address) {
-  const url = new URL(address);
-  const last = url.pathname.split("/").filter(Boolean).pop() || url.host;
-  try {
-    return decodeURIComponent(last);
-  } catch {
-    return last;
-  }
-}
-// "File:Lanternfish.jpg" is a page about a picture, on a wiki.
-const isFileLink = ({ href, download }) => {
-  const { pathname } = new URL(href);
-  return download || (FILE_END.test(pathname) && !/\/[^/]*(?::|%3A)[^/]*$/i.test(pathname));
+// Whether two addresses are of one page: another scheme, "www." and a slash at the end make no
+// other one, and what stands behind "?" is told nowhere.
+const pageOf = (address) => {
+  const { hostname, port, pathname } = new URL(address);
+  return `${hostname.toLowerCase().replace(/^www\./, "")}:${port} ${pathname.replace(/\/$/, "")}`;
 };
+// The line on an address that leads on to another page, as a site does that asks for a login first.
+function ledOn(given, address) {
+  if (pageOf(given) === pageOf(address)) return [];
+  return [`${shown(placeOf(given))} led on to ${quoted(placeOf(address), 77)}, and that one was read. Look whether it is the page you mean.`];
+}
+
+// ─── the files ────────────────────────────────────────────────────────────
 
 // The files that hang on a page, each address once: those it links to, then those it shows,
 // a picture in the largest size it is offered in.
 function filesOf(page, address) {
   const files = new Map();
   const add = (href, from, words) => {
-    if (!/^https?:/.test(href) || withoutHash(href) === withoutHash(address)) return;
+    if (!isWeb(href) || withoutHash(href) === withoutHash(address)) return;
     const url = withoutHash(href);
     const known = files.get(url);
     if (known) known.words ||= words;
     else files.set(url, { name: nameOf(url), url, from, words });
   };
-  for (const link of page.links) if (/^https?:/.test(link.href) && isFileLink(link)) add(link.href, "link", link.text || link.alt);
+  for (const link of page.links) if (isWeb(link.href) && isFileLink(link)) add(link.href, "link", link.text || link.alt);
   for (const { set, src, alt } of page.pictures) add(set || src, "picture", alt);
   return [...files.values()];
 }
@@ -197,14 +196,16 @@ function sizeOf({ status, headers, body, whole }) {
 
 const EMPTY_FILE = { state: "not asked", status: 0, kind: "", bytes: 0, w: 0, h: 0, gps: false, zip: null, why: "" };
 
-// Asks for the first bytes of one file and puts what they tell into its entry.
+// Asks for the first bytes of one file and puts what they tell into its entry. One that the
+// rule does not let go was never asked for, unless its host answered with a redirect.
 async function lookAt(way, file) {
   let answer;
   try {
     // Unpacked bytes, as a part of a packed file is no part of the file.
     answer = await way.get(file.url, { headers: { range: `bytes=0-${MOST.head - 1}`, "accept-encoding": "identity" } });
   } catch (err) {
-    return Object.assign(file, { state: "silent", why: whyOf(err) });
+    const isUnasked = err.refused && !err.unfound && !err.asked;
+    return Object.assign(file, { state: isUnasked ? "not asked" : "silent", why: whyOf(err) });
   }
   const { status, body } = answer;
   file.status = status;
@@ -231,8 +232,9 @@ async function tailOf(way, { url, bytes }, { status, body }) {
   }
 }
 
+// Asks for each file but those whose address is at fault, which say so from the start.
 async function lookAtAll(way, files) {
-  const waiting = [...files];
+  const waiting = files.filter(({ why }) => !why);
   const one = async () => {
     for (let file = waiting.shift(); file; file = waiting.shift()) if (!way.usedUp()) await lookAt(way, file);
   };
@@ -240,6 +242,9 @@ async function lookAtAll(way, files) {
 }
 
 // ─── the whole ────────────────────────────────────────────────────────────
+
+// The files a check did not get to, as a line names them.
+const namesOf = (files) => some(files.map(({ name }) => name), 6);
 
 // Reads the page at `given` and what hangs on it: { address, at, page, said, files, inPart,
 // notes }. `address` is where its redirects and a home page's link led, `at` that as a line
@@ -252,27 +257,35 @@ async function readWeb(given, { log = () => {}, now }) {
   let answer = await openPage(way, given);
   let read = await readWords(textOf(answer), answer.url, { now });
   let notes = [];
+  const further = ledOn(given, answer.url);
   const first = shown(placeOf(given));
   // The first page of press.lanternfish.example is a press page.
   const isPress = /^(?:press|media|presse|newsroom|brand)\./i.test(new URL(answer.url).host);
   if (new URL(given).pathname === "/" && isRoot(new URL(answer.url)) && !isPress && !read.ended)
     ({ answer, read, notes } = await fromHome(way, answer, read, { now, given: first }));
+  notes.unshift(...further);
   const { page, said, ended } = read;
   const why = [ended ? `its reader was ended after ${MOST.readTime / 1000} s` : "", cutWhy(answer.cut)].filter(Boolean).join(", and ");
   if (why) notes.push(partLine(why));
   const all = filesOf(page, answer.url);
-  const files = all.slice(0, MOST.files).map((file) => ({ ...file, ...EMPTY_FILE }));
+  const files = all.slice(0, MOST.files).map((file) => ({ ...file, ...EMPTY_FILE, why: addressFault(file.url) }));
   if (all.length > files.length)
-    notes.push(`${all.length} files hang on this page, and ${MOST.files} were asked for, those it links to first.`);
+    notes.push(
+      `${all.length} files hang on this page, and ${MOST.files} were looked at, those it links to first. ` +
+        `Not looked at: ${namesOf(all.slice(files.length))}.`,
+    );
   log(`asking for the first bytes of ${count(files.length, "file")}`);
   await lookAtAll(way, files);
-  const unasked = files.filter(({ state }) => state === "not asked").length;
-  if (unasked)
+  const unasked = files.filter(({ state, why }) => state === "not asked" && !why);
+  if (unasked.length) {
+    const [were, them] = unasked.length === 1 ? ["was", "it"] : ["were", "them"];
     notes.push(
-      `${count(unasked, "file")} ${unasked === 1 ? "was" : "were"} not asked for, as the time or the bytes of one check were used up.`,
+      `${count(unasked.length, "file")} ${were} not asked for, as the time or the bytes of one check were used up: ` +
+        `${namesOf(unasked)}. Try ${them} in a browser.`,
     );
+  }
   const at = shown(placeOf(answer.url));
   return { address: answer.url, at: at === first ? at : quoted(at, 77), page, said, files, inPart: Boolean(why), notes };
 }
 
-module.exports = { readWeb, readWords, partLine, isFileLink, textOf, MOST, EMPTY_FILE };
+module.exports = { readWeb, readWords, partLine, textOf, MOST, EMPTY_FILE };

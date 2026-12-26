@@ -6,7 +6,8 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const test = require("node:test");
 const { LIB, WITHOUT_CHROME, inTime } = require("./helpers");
-const { inline, plain, linksIn, linkFault, html, words, escapeHtml } = require(path.join(LIB, "inline"));
+const { inline, plain, linksIn, linkFault, hostKind, html, words, escapeHtml } = require(path.join(LIB, "inline"));
+const { isPublicAddress } = require(path.join(LIB, "address"));
 
 const cf = (link) => `<!--email_off-->${link}<!--/email_off-->`;
 
@@ -58,6 +59,31 @@ test("an address nobody outside can open is told, without its own words", () => 
   }
   for (const address of ["https://lanternfish.example/a?b=1", "http://lanternfish.example", "mailto:a@lanternfish.example"])
     assert.equal(linkFault(address), "", address);
+});
+
+test("a host with dots at its end is judged as the one without them, and a public number is told as one", () => {
+  const inside = "is one of a computer or a home network, which nobody outside can open; write the public one";
+  for (const host of ["127.0.0.1", "localhost", "10.0.0.5", "169.254.169.254", "router.home", "intranet", "192.0.2.7"])
+    for (const dots of ["", ".", "..", "..."]) assert.equal(linkFault(`http://${host}${dots}/latest/`), inside, host + dots);
+  for (const host of ["[::1]", "[fe80::1]", "[::ffff:10.0.0.5]", "0x7f.1"]) assert.equal(linkFault(`http://${host}/`), inside, host);
+  const number = "is a number and no name; write the site's name";
+  for (const host of ["8.8.8.8", "8.8.8.8..", "0x08080808", "[2606:4700::1111]"])
+    assert.equal(linkFault(`https://${host}/press`), number, host);
+  assert.equal(linkFault("https://lanternfish.example../press"), "");
+});
+
+test("a number is public here where it is by the ranges the kit holds a connection against", () => {
+  const starts = "0.0.0.0 10.0.0.0 100.64.0.0 127.0.0.0 169.254.0.0 172.16.0.0 192.0.0.0 192.0.2.0 192.88.99.0 192.168.0.0 198.18.0.0 198.51.100.0 203.0.113.0 224.0.0.0 240.0.0.0"
+    .split(" ").map((one) => one.split(".").reduce((all, part) => all * 256 + Number(part), 0));
+  const ends = [10, 100.5, 128, 170, 172.125, 192.1, 193, 198.078125, 203.5].map((one) => one * 2 ** 24);
+  const numbers = [...starts.flatMap((at) => [at - 1, at, at + 255, at + 256, at + 65_536, at + 2 ** 20, at + 2 ** 22, at + 2 ** 24]), ...ends];
+  for (const at of numbers.filter((one) => one >= 0 && one < 2 ** 32)) {
+    const address = [24, 16, 8, 0].map((bits) => Math.floor(at / 2 ** bits) % 256).join(".");
+    assert.equal(hostKind({ hostname: address }), isPublicAddress(address) ? "number" : "inside", address);
+  }
+  for (const address of ["2606:4700::1111", "2a00:1450::1", "2001:4860:4860::8888", "2001::1", "2001:2::1", "2001:2:0:1::1", "2001:2:1::1", "2001:db8::1", "2002:a00:5::", "3fff::1",
+    "3fff:fff::1", "3fff:1000::1", "::1", "fe80::1", "fc00::1", "ff02::1", "5f00::1", "64:ff9b:1::1", "100::1"])
+    assert.equal(hostKind(new URL(`http://[${address}]/`)), isPublicAddress(address) ? "number" : "inside", address);
 });
 
 test("100,000 bytes of any one sign are read in well under a second", { timeout: 180_000 }, () => {

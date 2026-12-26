@@ -122,7 +122,30 @@ test("the brand's fonts are used where they are there, and what is missing is sa
   const none = readFonts(null, { brand });
   assert.deepEqual(none.faces, []);
   assert.match(wordsOf(none)[0], /^The brand's fonts Inter and marlin are not in this kit; .*\{"url": "https:\/\/lanternfish\.example"\}/);
+  assert.ok(wordsOf(none)[0].endsWith("Where it uses fonts that every computer has there is no file to bring, and nothing to do."));
   assert.deepEqual(readFonts(null, { brand: { ...brand, heading: "system-ui", body: "Sans-Serif" } }).notes, []);
+});
+
+// A folder as easyfontkit makes it of a site that sends no font: no rule in fonts.css, and in
+// fonts.json what it knows of each family.
+function withoutFiles(families) {
+  const place = path.join(dir, `fonts-${made++}`);
+  fs.mkdirSync(place);
+  fs.writeFileSync(path.join(place, "fonts.css"), ':root { --font-heading: "Tidewell Serif", serif; }');
+  if (families) fs.writeFileSync(path.join(place, "fonts.json"), JSON.stringify({ families }));
+  return readFonts(place, { brand: NO_BRAND }).faults.map(({ words }) => words);
+}
+
+test("a font folder of a site that sends no font is refused with leaving it out, and never with making it again", () => {
+  const system = ["Tidewell Serif", "Tidewell Sans"].map((name) => ({ name, license: { status: "system" }, files: [] }));
+  const none = "The font folder has no font file a page can have";
+  assert.deepEqual(withoutFiles(system), [
+    `${none}: its fonts.json says that the site sends none and uses fonts of the visitor's computer, ` +
+      'Tidewell Serif and Tidewell Sans. Leave "fonts" out',
+  ]);
+  const likely = `${none}. Most likely the site uses fonts that every computer has, and there is no file to bring: then leave "fonts" out`;
+  for (const families of [null, [], [...system, { name: "Marlin", license: { status: "open" } }], "none"])
+    assert.deepEqual(withoutFiles(families), [likely]);
 });
 
 test("a broken file is left out and named, and a folder without one that is right is refused", () => {
@@ -139,7 +162,7 @@ test("a broken file is left out and named, and a folder without one that is righ
   assert.match(wordsOf(fonts)[0], /^fonts\.css names a file that is no font or is damaged: broken\.woff2\. The kit does without\.$/);
   assert.match(
     read([["Marlin", 400, "a.woff2", Buffer.from("no font")]]).faults[0].words,
-    /^The font folder has no font file a page can have/,
+    /^The font folder has no font file a page can have; make it again with easyfontkit, or leave "fonts" out$/,
   );
 });
 

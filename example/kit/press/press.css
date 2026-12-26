@@ -3,7 +3,7 @@
 *{box-sizing:border-box}
 html{font:400 1.0625rem/1.58 system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   color:var(--ink);background:var(--ground);-webkit-text-size-adjust:100%}
-body{margin:0;overflow-wrap:break-word}
+body{margin:0;overflow-wrap:anywhere}
 h1,h2,h3,.said{font-family:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   font-weight:600;line-height:1.16;margin:0;text-wrap:balance}
 h4{font:inherit;font-weight:700;margin:1.5em 0 .35em}
@@ -23,7 +23,7 @@ figcaption{padding-top:.55rem;font-size:.94rem;line-height:1.5;max-width:44em}
 .files a{color:var(--ink)}
 bdi{unicode-bidi:isolate}
 .nb{white-space:nowrap}
-.break{overflow-wrap:anywhere}
+.stamp .nb{white-space:normal;display:inline-block}
 .flush{margin:0}
 .tight{margin-bottom:.4rem}
 .below{margin-bottom:1.2rem}
@@ -77,7 +77,7 @@ blockquote p{font-family:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans
 blockquote .by{font:inherit;font-size:.97rem}
 #quotes blockquote:first-of-type{margin-top:0}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));gap:1.8rem 2.4rem}
-.person{display:grid;gap:.9rem 1.2rem}
+.person{display:grid;grid-template-columns:minmax(0,1fr);gap:.9rem 1.2rem}
 .person.face{grid-template-columns:7.5rem minmax(0,1fr)}
 .person p:last-child{margin-bottom:0}
 .film video{width:100%;background:#000}
@@ -170,8 +170,8 @@ h2,h3,h4,.below,.n{break-after:avoid}
 .lost img{border:0}
 .lostp img{border:.25mm solid var(--line)}
 .reach{border-top-width:.7mm;padding-top:2.5mm!important;margin-top:5mm!important}
-.tables:not(.few){grid-template-columns:1fr 1fr!important}
-.people{grid-template-columns:1fr 1fr!important}
+.tables:not(.few){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+.people{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
 .wide{margin:0 0 7mm!important}
 .wide figcaption{padding-inline:0!important}
 .wide img,.key img,.first img{width:auto!important;max-height:85mm}

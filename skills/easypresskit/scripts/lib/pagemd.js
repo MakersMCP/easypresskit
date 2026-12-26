@@ -4,11 +4,12 @@
 // something is missing there. They are fenced in, with a line above that says whose they
 // are, and no line of theirs can end the fence.
 
-const { oneLine } = require("./text");
+const { oneLine, grouped } = require("./text");
 const { dayWords } = require("./days");
 
 // More letters than any press page has. A whole shop on one page is cut, and that is said.
 const MOST = 400_000;
+const LEFT_OUT = `The rest of the page was left out: its first ${grouped(MOST)} letters stand here.`;
 
 const fenceFor = (text) => {
   let longest = 0;
@@ -16,17 +17,28 @@ const fenceFor = (text) => {
   return "`".repeat(Math.max(3, longest + 1));
 };
 
+// The first lines of the page, { lines, isCut }, the one that passes the bound cut there: a page
+// written by a program can be a single line.
+function firstOf(all) {
+  const lines = [];
+  let left = MOST;
+  for (const line of all) {
+    const said = oneLine(line);
+    if (said.length > left) {
+      // Not in the middle of a letter that is two halves here.
+      const whole = said.slice(0, left).replace(/[\ud800-\udbff]$/, "");
+      return { lines: whole ? [...lines, whole] : lines, isCut: true };
+    }
+    lines.push(said);
+    left = Math.max(0, left - said.length - 1);
+  }
+  return { lines, isCut: false };
+}
+
 // `address` is as a line of the check has it, a code span where the site chose it; `day` is
 // "2026-12-24".
 function pageMarkdown(page, { address, day }) {
-  const lines = [];
-  let letters = 0;
-  for (const line of page.lines) {
-    const said = oneLine(line);
-    letters += said.length + 1;
-    if (letters > MOST) break;
-    lines.push(said);
-  }
+  const { lines, isCut } = firstOf(page.lines);
   const text = lines.join("\n");
   const fence = fenceFor(text);
   return [
@@ -40,7 +52,7 @@ function pageMarkdown(page, { address, day }) {
     `${fence}text`,
     text,
     fence,
-    ...(lines.length < page.lines.length ? ["", `Only the first ${lines.length} of ${page.lines.length} lines stand here.`] : []),
+    ...(isCut ? ["", LEFT_OUT] : []),
     "",
   ].join("\n");
 }

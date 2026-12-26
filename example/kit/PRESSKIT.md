@@ -6,8 +6,6 @@ Made the press kit for Lanternfish One in kit. Upload the folder press/ as a who
 
 Read as: English, told from the words; contact Marit de Wolde, founder, press@lanternfish.example, +31 30 123 45 67, Dutch and English; 9 facts, 3 pictures, 1 portrait, 1 logo, a link to a film, 2 articles; texts "Short" and "Long"; people Marit de Wolde and Joost Hak; quote by Marit de Wolde, founder; release "Lanternfish One goes on sale". Look whether that is what was meant.
 
-The brand's fonts Marlin Sans and Inter are not in this kit; the page uses the system's. easyfontkit brings the files: {"url": "https://lanternfish.example"}, then give its folder as "fonts".
-
 ## Read these first
 
 - Price: 89 euros
@@ -15,6 +13,8 @@ The brand's fonts Marlin Sans and Inter are not in this kit; the page uses the s
 - Founded: 2023
   - nearest on the site: `Lanternfish was founded in 2022 in a shed.` (/about, read 2026-11-02)
 - Where they speak of the same thing, ask which value is right. Nothing was changed.
+- Held against nothing, 1 of 9 facts: Warranty. Nothing near it stands on the 3 pages of the site read, so hold it yourself against its other pages, above all the product's own.
+- The brand's fonts Marlin Sans and Inter are not in this kit; the page uses the system's. Where the site sends font files, easyfontkit brings them: {"url": "https://lanternfish.example"}, then give its folder as "fonts". Where it uses fonts that every computer has there is no file to bring, and nothing to do.
 
 ## Nearest on the site, for 3 more facts
 
@@ -34,7 +34,6 @@ The brand's fonts Marlin Sans and Inter are not in this kit; the page uses the s
 - Made in: Utrecht
   - `Made in Utrecht.` (home page, read 2026-11-02)
 
-- Nothing near them on the 3 pages read: Warranty
 - In the release: 6 of 9 facts with the same value; not told there, or in other words: Battery, Weight and Seat
 
 ## Not given, and writers look for it

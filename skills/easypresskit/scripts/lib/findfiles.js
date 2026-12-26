@@ -27,6 +27,10 @@ const POINTS_MOST = 60e6;
 const SIDE_MOST = 16383;
 // All pictures of a run together: 242 s and 2.0 GB on two processors.
 const TOGETHER_MOST = 750e6;
+// Chrome draws a JPEG of 99 passes and none of 100, but goes over all of them several times
+// before it says so: 257 s for 39,000 empty ones in 3.6 MB. A camera and a drawing program
+// write 1 to 12.
+const SCANS_MOST = 99;
 const BRAND_LOGOS_MOST = 4;
 
 // ─── by their names ───────────────────────────────────────────────────────
@@ -184,9 +188,14 @@ const WRONG = {
 
 const megabytes = (bytes) => Math.ceil(bytes / MB);
 
+// Why a JPEG of too many passes is not taken, or "". Told before Chrome has any part of it.
+const scansFault = ({ scans = 0 }) =>
+  scans > SCANS_MOST ? `is written in ${grouped(scans)} passes, which no browser draws; save it anew` : "";
+
 // What the head of a picture's file rules out, or "".
-function pictureFault({ w, h, animated, whole, crowded }) {
+function pictureFault({ w, h, animated, whole, crowded, scans }) {
   if (crowded) return "is made of more parts than any picture needs; export it once more";
+  if (scansFault({ scans })) return scansFault({ scans });
   if (animated) return "is a moving picture; give a still as PNG or JPEG, a film as MP4";
   if (!whole || !w || !h) return "is cut short or broken; give the whole file";
   const long = Math.max(w, h);
@@ -347,4 +356,4 @@ function logosOf(brand, { before, notes, looked }) {
   });
 }
 
-module.exports = { findFiles, kindOrFault, isSvg, POINTS_MOST, SIDE_MOST, TOGETHER_MOST, FILM_MOST };
+module.exports = { findFiles, kindOrFault, isSvg, scansFault, POINTS_MOST, SIDE_MOST, TOGETHER_MOST, FILM_MOST };

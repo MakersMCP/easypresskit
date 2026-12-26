@@ -4,7 +4,7 @@
 // what they show (design 10). Each fault found is the kit's own, not the user's: the run ends,
 // says which file it is, and leaves nothing behind.
 //
-//   checkPage(studio, page)    a page at 1440, 768 and 360 px: { faults, links }
+//   checkPage(studio, page)    a page at 1440, 768 and 360 px: { faults, cut, links }
 //   unnamed(files, linked)     files that no page leads to
 //   checkPdf(pdf, about)       { faults, lost }: a PDF read back
 //   wordsOn(k), wordsIn(release)   the words that have to stand there
@@ -63,11 +63,15 @@ const TELLING = 24;
 function wordFaults(shown, { once, credits }) {
   const page = tight(shown);
   const all = tight(once.join("\n"));
+  const by = tight(credits.join("\n"));
+  // A firm that answers the press is often who took the pictures, and a credit that they share
+  // stands above them too.
+  const mostTimes = (part) => timesIn(all, part) + (by.includes(part) ? timesIn(by, part) + 1 : 0);
   const faults = [];
   for (const line of new Set([...once, ...credits])) {
     const times = timesIn(page, tight(line));
     if (!times) faults.push(`it lacks the words "${short(line, 60)}"`);
-    else if (once.includes(line) && letters(line) >= TELLING && times > timesIn(all, tight(line)))
+    else if (once.includes(line) && letters(line) >= TELLING && times > mostTimes(tight(line)))
       faults.push(`the words "${short(line, 60)}" stand there ${count(times, "time")}`);
   }
   return faults;
@@ -84,9 +88,11 @@ async function checkPage(studio, { html, files, words, line = "" }) {
   try {
     const faults = (await page.evaluate(PICTURES)).slice(0, MOST);
     let seen = null;
+    const cut = new Set();
     for (const width of WIDTHS) {
       await page.resize(width);
       seen = await page.evaluate(LOOK);
+      for (const words of seen.cut) cut.add(words);
       faults.push(...seen.wrong.slice(0, MOST).map((wrong) => `at ${width.width} px ${wrong}`));
     }
     const links = seen.links.filter((link) => !OUTSIDE.test(link));
@@ -94,7 +100,7 @@ async function checkPage(studio, { html, files, words, line = "" }) {
     faults.push(...links.filter((link) => !isThere(link)).map((link) => `it leads to ${short(link, 80)}, which is not there`));
     faults.push(...wordFaults(seen.words, words).slice(0, MOST));
     if (line && !tight(seen.words).includes(tight(line))) faults.push("it lacks the line of the embargo");
-    return { faults, links: links.filter((link) => !link.startsWith("#")) };
+    return { faults, cut: [...cut], links: links.filter((link) => !link.startsWith("#")) };
   } finally {
     await page.close();
   }
@@ -112,9 +118,10 @@ const POINTS = 72 / 25.4;
 // What Chrome or this kit's way of working would leave: addresses, programs and the hour.
 const LEFT = /easypresskit\.invalid|\(file:|Chrom(?:e|ium)|Skia|\(D:\d{9,}/;
 
-// `about` is { pages, paper, words, line, rtl }. `lost` are lines that do not come out whole
+// `about` is { pages, paper, words, line, foot, rtl }, `foot` the words at the foot of each page
+// beside its number, where there are several. `lost` are lines that do not come out whole
 // when they are copied, told and no fault in Arabic, where the font decides it.
-function checkPdf(pdf, { pages: wanted, paper, words, line = "", rtl = false }) {
+function checkPdf(pdf, { pages: wanted, paper, words, line = "", foot = "", rtl = false }) {
   const pages = pagesOf(pdf);
   if (!pages) return { faults: ["it cannot be read back"], lost: [] };
   const faults = [];
@@ -123,7 +130,7 @@ function checkPdf(pdf, { pages: wanted, paper, words, line = "", rtl = false }) 
   if (pages.some((one) => Math.abs(one.width - width) > 1.5 || Math.abs(one.height - height) > 1.5))
     faults.push("its paper has another size");
   if (line && !pages.some((one) => holdsLine(one.words, line, rtl))) faults.push("it lacks the line of the embargo");
-  const lost = notIn(pages, words);
+  const lost = notIn(pages, words, foot);
   if (!rtl) faults.push(...lost.slice(0, MOST).map((one) => `it lacks the words "${short(one, 60)}"`));
   return { faults: [...faults, ...leftIn(pdf)], lost: rtl ? lost : [] };
 }
@@ -141,13 +148,29 @@ function holdsLine(words, line, rtl) {
   const eitherWay = (part) => new RegExp(part.replace(/\u0644([\u0627\u0623\u0625\u0622])/g, "(?:\u0644$1|$1\u0644)"), "u");
   return (asked.match(/\p{N}+|\p{L}+/gu) || []).every((part) => eitherWay(part).test(there));
 }
-// The lines that do not come out. One that runs over two pages has their foot between its
-// words, so there each of its words has to be on one of the two.
-function notIn(pages, words) {
-  const all = bare(pages.map((one) => one.words).join(""));
+
+// The lines that do not come out. One that runs over two pages goes on where the first ended,
+// once the foot is taken off, be it in the middle of a word. The words of Arabic come out in
+// another order, so there each word of a line is looked for by itself.
+function notIn(pages, words, foot = "") {
+  const isMany = pages.length > 1;
+  // A "<" is a space there (letter.js).
+  const said = isMany ? bare(foot.replaceAll("<", " ")) : "";
+  const all = pages.map((page, at) => withoutFoot(bare(page.words), said, [at + 1, pages.length])).join("");
   const isThere = (text) => all.includes(bare(text));
-  const inParts = (text) => pages.length > 1 && text.split(/\s+/).every(isThere);
-  return words.filter((text) => !isThere(text) && !inParts(text));
+  const inWords = (text) => isMany && text.split(/\s+/).every(isThere);
+  return words.filter((text) => !isThere(text) && !inWords(text));
+}
+// The words of a page without its number and its foot, which Chrome writes before the others.
+// One that writes them behind is as right, and with words from right to left the number stands
+// behind the foot and the other way about.
+function withoutFoot(page, foot, [number, count]) {
+  if (!foot) return page;
+  for (const all of [`${number}/${count}${foot}`, `${foot}${number}/${count}`, `${foot}${count}/${number}`]) {
+    if (page.startsWith(all)) return page.slice(all.length);
+    if (page.endsWith(all)) return page.slice(0, -all.length);
+  }
+  return page;
 }
 
 function leftIn(pdf) {
@@ -172,4 +195,4 @@ function isNameless(packed) {
   }
 }
 
-module.exports = { WIDTHS, wordsOn, wordsIn, checkPage, unnamed, checkPdf, holdsLine };
+module.exports = { WIDTHS, wordsOn, wordsIn, checkPage, unnamed, checkPdf, holdsLine, notIn, tight };

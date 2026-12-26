@@ -1,9 +1,10 @@
 "use strict";
 
-// The careful fetch of the check: a GET and nothing else, to the address the user gave and
-// to the public internet alone (address.js), connected only to an address that rule took
-// (dial.js), each hop of a redirect judged before it is asked for. It sends no cookie, no
-// user name and no word of where it comes from, and says by its name what it is.
+// The careful fetch of the check: a GET and nothing else, to the public internet alone but for
+// the address given, whose name may lead into the user's own network (address.js). It connects
+// only to an address that rule took (dial.js), and each hop of a redirect is judged before it
+// is asked for. It sends no cookie, no user name and no word of where it comes from, and says
+// by its name what it is and where to read of it.
 //
 // It takes the first bytes of an answer, as many as it was told, and lets the connection
 // go: of a file the check looks at the head alone. What a host sends packed is counted as
@@ -17,8 +18,9 @@ const https = require("node:https");
 const zlib = require("node:zlib");
 const { refusedAddresses, interfacesUnread, readUrl, UNRESOLVED } = require("./address");
 const { judgedRequest } = require("./dial");
+const version = require("./version");
 
-const NAME = "Mozilla/5.0 (compatible; easypresskit)";
+const NAME = `Mozilla/5.0 (compatible; easypresskit/${version}; +https://github.com/MakersMCP/easypresskit)`;
 const ASKED = { "user-agent": NAME, accept: "*/*", "accept-language": "en;q=0.8,*;q=0.5", "accept-encoding": "gzip, deflate, br" };
 
 const FOLLOWED = 5;
@@ -43,9 +45,10 @@ function unready() {
 }
 
 // A request the rule did not let go. `why` follows "it": "is not on the public internet",
-// with "led to an address that" before it where a redirect led there.
+// with "led to an address that" before it where a redirect led there. `asked` where its host
+// was asked and answered with that redirect.
 const refused = (why, hop) =>
-  Object.assign(new Error(hop ? `led to an address that ${why}` : why), { refused: true, unfound: why === UNRESOLVED });
+  Object.assign(new Error(hop ? `led to an address that ${why}` : why), { refused: true, unfound: why === UNRESOLVED, asked: hop > 0 });
 
 const givenUp = (signal) => signal.reason || Object.assign(new Error("given up"), { name: "AbortError" });
 
@@ -120,8 +123,8 @@ async function bodyOf(answer, { most, signal }) {
 // A GET of `raw`: { status, url, headers, body, whole, cut }, `url` being where its
 // redirects led. `guard` is the run's rule (address.js guardFor), `most` the bytes that
 // are taken, and `signal` gives up all of it, the look for a name, the redirects and the
-// body. An address the rule refuses fails it with refused: true, and with unfound: true
-// where its name was not found; one that does not answer with the system's error, or the
+// body. An address the rule refuses fails it with refused: true, with unfound: true where its
+// name was not found and with asked: true where a redirect led to it; one that does not answer with the system's error, or the
 // signal's.
 async function get(raw, { guard, signal = null, most, headers = {} }) {
   let url = readUrl(raw);

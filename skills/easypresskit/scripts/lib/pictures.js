@@ -12,7 +12,7 @@ const { read, kindOf } = require("./meta");
 const { wholeParts, fileFault, belowLast, plainWebp } = require("./tight");
 const { rightsOf, withCredit } = require("./credit");
 const { creditOf } = require("./words");
-const { findFiles } = require("./findfiles");
+const { findFiles, scansFault } = require("./findfiles");
 
 const MIME = { jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
 const ENDING = { jpeg: "jpg", png: "png", webp: "webp" };
@@ -82,9 +82,10 @@ async function plain(bytes) {
 }
 
 // The clean file of a picture's bytes: { kind, w, h, bytes, how, why, held }, or
-// { fault } for one that Chrome does not draw whole.
+// { fault } for one that Chrome does not draw whole, or is not given at all.
 async function cleanFile(desk, bytes, prove) {
-  const { held } = read(bytes);
+  const { held, scans } = read(bytes);
+  if (scansFault({ scans })) return { fault: scansFault({ scans }) };
   await desk.give({ given: beside(bytes) });
   const sides = await desk.run("sidesOf", "given");
   if (!sides) return { fault: CUT };

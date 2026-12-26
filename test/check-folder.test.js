@@ -82,6 +82,22 @@ test("a page and what lies beside it are measured, and what it points to that is
   assert.ok(!JSON.stringify(record).includes(dir), "no path of this computer");
 });
 
+test("a link nobody outside can follow and one that holds a password are faults of a page in a folder too", async () => {
+  const found = await check(folder({ "index.html": `${WORDS}<a href="http://localhost:3000/kit.zip?key=planted">Kit</a>
+    <a href="https://ada:planted@files.example/all.zip">All</a> <a href="own.zip">Own</a>`, "own.zip": zip([]) }));
+  assert.deepEqual(found.toFix, [
+    "`kit.zip` is linked at an address nobody outside can open",
+    "the link to `all.zip` holds a user name and a password, which everybody who opens the page can read",
+  ]);
+  assert.deepEqual(found.notes, []);
+  assert.doesNotMatch(writtenOf(found).map(({ text }) => text).join("\n"), /planted/);
+});
+
+test("a file that a page in a folder points to by a name with a \"?\" in it is told without what stands behind it", async () => {
+  const found = await check(folder({ "index.html": `${WORDS}<a href="photo.jpg%3Ftoken=PLANTED%26n=1.jpg">Photo</a>` }));
+  assert.deepEqual(found.toFix, ["the page points to `photo.jpg`, which is not in the folder"]);
+});
+
 test("the page is the one nearest the top, index.html before others, and the choice is said", async () => {
   const root = folder({ "deep/index.html": "<p>deep", "about.html": "<p>about", "index.html": `${WORDS}<p>top`, "kit/a.htm": "x" });
   const found = await check(root);
@@ -156,6 +172,23 @@ test("a run of the program writes the three files, twice into one folder, and en
   assert.deepEqual([answer.ok, answer.to_fix, answer.dir], [true, [], "easypresskit-check-lanternfish"]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out, "check.json"), "utf8")).to_fix, []);
   assert.equal(cli(["--check", folder({ "a.txt": "x" })]).status, 2);
+});
+
+test("a check called over stdin names no file of parameters and no command for the next call, printed and as JSON", () => {
+  const root = folder({ "index.html": `${WORDS}<a href="gone.zip">Kit</a>` }, "piped");
+  const printed = withParams({ check: root, out: "piped-check" });
+  assert.equal(printed.status, 1, printed.stderr);
+  assert.ok(printed.stdout.endsWith("\nOnce this is mended, make the same call again.\n"), printed.stdout);
+  const json = withParams({ check: root, out: "piped-check", json: true });
+  assert.equal(json.status, 1, json.stderr);
+  for (const { stdout } of [printed, json]) assert.doesNotMatch(stdout, /--params|npx|node |new file|"check":\s*"/);
+  // The two other ways of the parameters are told how to go on as before.
+  const file = path.join(dir, "check-params.json");
+  for (const flag of ["--params", "--params-once"]) {
+    fs.writeFileSync(file, JSON.stringify({ check: root, out: "piped-check" }));
+    const { stdout } = cli([flag, file]);
+    assert.match(stdout, /\nYour next call, once this is mended: write .* --params-once <that file>:\n\{"check":".*"\}\n$/);
+  }
 });
 
 test("what is there and is no file is told as what it is, for the page, its pictures and the folder that is given", posix, async () => {

@@ -117,12 +117,39 @@ test("pictures come with their largest size, films with their address, and Cloud
     `${BASE}s.jpg ${BASE}b.jpg In the rain 8 6 `, `${BASE}lazy.jpg   0 0 ${BASE}big.jpg`, ` ${BASE}two.jpg  0 0 `,
   ]);
   assert.deepEqual(page.media, [
-    { tag: "video", src: `${BASE}film.mp4` }, { tag: "source", src: `${BASE}film.webm` }, { tag: "iframe",
-      src: "https://films.example/1" },
+    { tag: "video", src: `${BASE}film.mp4`, set: "" }, { tag: "source", src: `${BASE}film.webm`, set: "" },
+    { tag: "iframe", src: "https://films.example/1", set: "" },
   ]);
+  assert.deepEqual(read('<picture><source srcset="s.webp 1x, l.webp 2x"><img src="s.jpg"></picture>').media,
+    [{ tag: "source", src: "", set: `${BASE}l.webp` }]);
   assert.deepEqual([page.cf, page.scripts, page.inlineSvg], [true, 2, 1]);
   assert.equal(read('<span class="__cf_email__" data-cfemail="1a">x</span>').cf, true);
   assert.equal(read("<p>words").cf, false);
+});
+
+test("a field for a password counts where nobody hides it, and the lines of its form are known", () => {
+  const field = '<form>Name <input name=n> <input type="Password"></form>';
+  const asks = (html) => read(html).password;
+  for (const html of [field, `<div style="color:red">${field}</div>`, `<div hidden><div></div></div>${field}`, `<dialog open>${field}</dialog>`,
+    `<p hidden>a<p>${field}`, `<div style="display:none">a</div>${field}`, "<input type=password>"]) assert.equal(asks(html), true, html);
+  for (const html of [`<div style="display:none">${field}</div>`, `<div STYLE="margin:0; Display : None !important"><div>x</div>${field}</div>`,
+    `<section hidden>${field}</section>`, `<div style="visibility:hidden">${field}</div>`, `<dialog>${field}</dialog>`,
+    "<input type=password hidden>", '<input type=password style="display:none">', "<input type=text>"]) assert.equal(asks(html), false, html);
+  assert.deepEqual(read(`<p>a<p>b${field}<p>c<form>search<input></form>`).forms, [[2, 3]]);
+  assert.deepEqual(read("<p>a<form><p>b<input type=password><p>c").forms, [[1, 3]]);
+});
+
+test("all addresses of a page together hold four million letters at most, the links' before the pictures'", () => {
+  const base = `http://lanternfish.example/${"a".repeat(4000)}/`;
+  const many = (one) => Array.from({ length: 20_000 }, (_, n) => one(n)).join("");
+  const page = readPage(`<base href="${base}">${many((n) => `<a href="${n}.zip">x</a>`)}${many((n) => `<img src="${n}.jpg">`)}`);
+  const held = [...page.links.flatMap(({ href, raw }) => [href, raw]), ...page.pictures.flatMap(({ src, set, inLink }) => [src, set, inLink])];
+  assert.ok(held.join("").length <= 4_000_000, String(held.join("").length));
+  assert.ok(page.links.length > 900 && page.links.length < 1000, String(page.links.length));
+  assert.deepEqual([page.links[7].href, page.pictures, page.over], [`${base}7.zip`, [], true]);
+  // A page of 20,000 links as they are is kept whole.
+  const usual = readPage(many((n) => `<a href="/press/pictures/lanternfish-${n}.jpg">x</a>`), "https://www.lanternfish.example/press");
+  assert.deepEqual([usual.links.length, usual.over], [20_000, false]);
 });
 
 test("hidden signs of others are out of every line and title", () => {

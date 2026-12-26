@@ -12,6 +12,7 @@ const { spawnSync } = require("node:child_process");
 const { LIB, dir } = require("./helpers");
 const { site, html, PUBLIC } = require("./site");
 const { get, unready, NAME } = require(path.join(LIB, "fetch"));
+const version = require(path.join(LIB, "version"));
 const { guardFor, refusedAddresses } = require(path.join(LIB, "address"));
 
 const PAGE = "http://lanternfish.example/press";
@@ -28,7 +29,7 @@ test("one GET, by the kit's name, with nothing that says who asks or where from"
   assert.deepEqual(Object.keys(request.headers).sort(), ["accept", "accept-encoding", "accept-language", "connection", "host",
     "user-agent"]);
   assert.equal(request.headers["user-agent"], NAME);
-  assert.equal(NAME, "Mozilla/5.0 (compatible; easypresskit)");
+  assert.equal(NAME, `Mozilla/5.0 (compatible; easypresskit/${version}; +https://github.com/MakersMCP/easypresskit)`);
 });
 
 test("five redirects are followed and no sixth, each judged before it is asked for", async (t) => {

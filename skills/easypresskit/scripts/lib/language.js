@@ -83,4 +83,7 @@ function languageOf(words, headings) {
   return stand >= 2 ? { language, by: "the headings and a few words" } : null;
 }
 
-module.exports = { languageOf };
+// The refusal where they do not, `press` being what the answer calls press.md.
+const untold = (press) => `The language of ${press} cannot be told for sure. Add "lang", such as "en" or "de".`;
+
+module.exports = { languageOf, untold };

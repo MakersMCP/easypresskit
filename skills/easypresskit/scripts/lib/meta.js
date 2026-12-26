@@ -199,6 +199,8 @@ function endOfScan(bytes, from) {
 function readJpeg(bytes) {
   const { parts, end, whole, crowded: many } = jpegParts(bytes);
   const out = { w: 0, h: 0, turn: 1, animated: false, clear: false, lossless: false, whole, crowded: Boolean(many), held: new Set() };
+  // How often a browser goes over the whole picture to draw it, for a pass with nothing in it too.
+  out.scans = parts.filter(({ mark }) => mark === START_OF_SCAN).length;
   for (const { mark, name, body } of parts) {
     if (isFrame(mark) && body && body.length >= 5) [out.h, out.w] = [body.readUInt16BE(1), body.readUInt16BE(3)];
     if (name === "EXIF") {

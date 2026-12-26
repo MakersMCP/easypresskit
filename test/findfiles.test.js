@@ -112,6 +112,8 @@ test("each kind of file that is no picture is refused with the way out", () => {
     "crowd.png": [png({ before: Array.from({ length: 50_000 }, () => pngPart("abCd", Buffer.alloc(0))) }),
       /is made of more parts than any/],
     "cut.png": [png().subarray(0, -8), /is cut short or broken/],
+    "passes.jpg": [made.passes(3000), /^passes\.jpg is written in 3,000 passes, which no browser draws; save it anew$/],
+    "more.jpg": [made.passes(101), /^more\.jpg is written in 101 passes, /],
   };
   const base = folder(Object.fromEntries(Object.entries(cases).map(([name, [bytes]]) => [name, bytes])));
   for (const [name, [, words]] of Object.entries(cases)) {
@@ -119,6 +121,14 @@ test("each kind of file that is no picture is refused with the way out", () => {
     assert.match(said, words);
     assert.ok(said.startsWith(`${name} `), said);
   }
+});
+
+test("a JPEG of 99 passes is taken, and one more is refused as a picture, a portrait and a logo", () => {
+  const base = folder({ "a.jpg": made.passes(99), "b.jpg": made.passes(100) });
+  const people = (ref) => [{ name: "Ada Lind", portrait: asked(ref)[0] }];
+  assert.deepEqual(found(base, { pictures: ["a.jpg"], logos: ["a.jpg"], people: people("a.jpg") }).faults, []);
+  const { faults } = found(base, { pictures: ["b.jpg"], logos: ["b.jpg"], people: people("b.jpg") });
+  assert.deepEqual(faults.map(({ words }) => words), Array(3).fill("b.jpg is written in 100 passes, which no browser draws; save it anew"));
 });
 
 test("sides, pixels, all pictures together and the length of a file have a bound", () => {

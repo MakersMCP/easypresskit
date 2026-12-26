@@ -13,6 +13,8 @@ const replaced = (find, by) => (bytes) => Buffer.from(bytes.toString("latin1").r
 // [which file, its bytes as they go to the disk]
 const SPOILED = {
   word: [/index\.html$/, replaced(/<th scope="row">[^<]*<\/th>/, '<th scope="row"></th>')],
+  // The page breaks no word, as where a browser would not.
+  wide: [/press\.css$/, replaced(/overflow-wrap:anywhere/g, "overflow-wrap:normal")],
   link: [/index\.html$/, replaced('href="#facts"', 'href="#figures"')],
   camera: [/dusk\.jpg$/, (bytes) => Buffer.concat([bytes.subarray(0, 2), EXIF, Buffer.alloc(6), bytes.subarray(2)])],
   computer: [/press\.css$/, (bytes) => Buffer.concat([bytes, Buffer.from("/* /home/somebody/kit/press.css */")])],

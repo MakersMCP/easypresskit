@@ -5,7 +5,9 @@
 // came from the site stands in a code span of its own, on one line, 80 letters at most, so
 // none of them can be taken for words of this program.
 
-const { linksOf } = require("./rules");
+const { linksOf, hasOwnMail } = require("./rules");
+const { badLinksOf, addressFault, isInside, NO_HOST } = require("./pagelinks");
+const { keysOut, pathOf } = require("./keys");
 const { dayWords } = require("./days");
 const { quoted, count, list, size } = require("./text");
 
@@ -51,7 +53,22 @@ function wrongName(file) {
   return file.bytes === 0 ? "" : "does not begin as a ZIP does";
 }
 
-function toFixOf({ files, missing = [] }) {
+// A page with a field for a password, few words and nothing else a writer looks for is the door
+// before one: a press page may well have a small login in its head. A letter of Chinese, Japanese
+// or Korean says as much as three of others.
+const DOOR_LETTERS = 600;
+const DENSE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
+const LOOKED_FOR = new Set(["price", "day of release"]);
+function isDoor({ page, said, files, address }) {
+  if (!page.password || page.letters >= DOOR_LETTERS) return false;
+  if (page.letters + 2 * (page.lines.join("").match(DENSE) || []).length >= DOOR_LETTERS) return false;
+  const gives = files.some(isFile) || hasOwnMail(page) || said.byRules.some(({ what }) => LOOKED_FOR.has(what));
+  return !gives && !moreOf({ page, files, address }).length;
+}
+
+function toFixOf(found) {
+  const { page, files, missing = [] } = found;
+  const { inside, logins } = badLinksOf(page);
   const gone = files.filter(({ state }) => state === "no");
   const isPhoto = ({ kind, gps }) => gps || kind === "jpeg" || kind === "heic";
   const photos = files.filter((file) => file.state === "ok" && isPhoto(file));
@@ -59,8 +76,20 @@ function toFixOf({ files, missing = [] }) {
   const wrong = files.map((file) => [file, wrongName(file)]).filter(([, words]) => words);
   const pages = files.filter(({ state }) => state === "page");
   const were = placed.length === 1 ? "says where it was taken" : "say where they were taken";
+  const door = `the page asks for a password and gives nothing else a writer looks for, in ${count(page.letters, "letter")} of words`;
   return [
+    ...(isDoor(found) ? [door] : []),
     ...each(gone, ({ name, status }) => `${span(name)} answers ${status}`, (n) => `${count(n, "more file")} answer 404 or 410`),
+    ...each(
+      inside,
+      ({ name }) => `${span(name)} is linked at an address nobody outside can open`,
+      (n) => `${count(n, "more file")} ${n === 1 ? "is" : "are"} linked at such an address`,
+    ),
+    ...each(
+      logins,
+      ({ name, what }) => `the link to ${span(name)} holds ${what}, which everybody who opens the page can read`,
+      (n) => `${count(n, "more link")} ${n === 1 ? "holds" : "hold"} a user name or a password`,
+    ),
     ...(placed.length ? [`${placed.length} of ${count(photos.length, "photo")} ${were}: ${some(placed)}`] : []),
     ...each(wrong, ([{ name }, words]) => `${span(name)} ${words}`, (n) => `${count(n, "more file")} under a name of another kind`),
     ...each(
@@ -140,15 +169,16 @@ function zipLines({ name, bytes, zip }) {
 // Where a link leads, as a person needs it: the path on the page's own site, else the host.
 function towards(to, address) {
   const url = new URL(to);
-  return url.host === (address && new URL(address).host) ? url.pathname : url.host.replace(/^www\./, "");
+  return url.host === (address && new URL(address).host) ? pathOf(to).path : url.host.replace(/^www\./, "");
 }
-// The host a page out of a folder is read under, which is none (checkfolder.js).
-const NO_HOST = "folder.invalid";
-function moreLine({ page, files, address }) {
+// The links that may hold more, but for those of the folder that is checked and those nobody
+// outside can open.
+const moreOf = ({ page, files, address }) =>
+  linksOf(page, files, address).filter(({ address: to }) => new URL(to).host !== NO_HOST && !isInside(new URL(to)));
+function moreLine(found) {
   const all = new Map();
-  for (const { words, address: to } of linksOf(page, files, address)) {
-    if (new URL(to).host === NO_HOST) continue;
-    const said = `${words ? span(words) : "a link without words"} (${span(towards(to, address))})`;
+  for (const { words, address: to } of moreOf(found)) {
+    const said = `${words ? span(keysOut(words, to)) : "a link without words"} (${span(towards(to, found.address))})`;
     all.set(said, (all.get(said) || 0) + 1);
   }
   const lines = [...all].map(([said, n]) => (n > 1 ? `${said}, ${n} of them` : said));
@@ -169,11 +199,17 @@ function measuredOf(found) {
     ...(zips.length > LINES_MOST ? [count(zips.length - LINES_MOST, "more ZIP")] : []),
     ...moreLine(found),
     ...(!address && page.paths ? [`the page holds ${count(page.paths, "path")} of a computer`] : []),
+    ...(page.password && !isDoor(found) ? ["the page has a field for a password"] : []),
     ...(judged && days ? [`days still to come on the page: ${days}${more}`] : []),
   ];
 }
 
-// Those that gave no answer that says anything of the file itself.
-const silentOf = ({ files }) => files.filter(({ state }) => state === "silent").map(({ name, why }) => `${span(name)} (${why})`);
+const withWhy = ({ name, why }) => `${span(name)} (${why})`;
+// Those that were asked and gave no answer that says anything of the file itself.
+const silentOf = ({ files }) => files.filter(({ state }) => state === "silent").map(withWhy);
+// Those the rule for addresses did not let the check ask for, as their port is another or their
+// host's name leads into a network from here. What the address says by itself is to be fixed.
+const unaskedOf = ({ files }) =>
+  files.filter(({ state, url, why }) => state === "not asked" && why && !addressFault(url)).map(withWhy);
 
-module.exports = { toFixOf, measuredOf, silentOf, NO_HOST };
+module.exports = { some, isDoor, toFixOf, measuredOf, silentOf, unaskedOf };

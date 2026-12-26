@@ -70,14 +70,19 @@ async function findLetters(job) {
   const lines = linesOf(job);
   const all = lines.map(({ text }) => text).join("\n");
   const { page, paper, notes } = fontsFor(job.fonts, { words: all, arabic: arabicIn([all]) });
-  const { none, missing, arabicBody } = await withoutLetters(job.studio, page, all);
+  const { none, missing, arabicBody, stand } = await withoutLetters(job.studio, page, all, { lang: job.language.tag, paper });
   if (none.length) throw stopAt([withoutFont(none, lines)]);
   const named = page.faces.map((face) => ({ ...face, file: `${job.prefix}${face.file}` }));
-  Object.assign(job, { pageFonts: { ...page, faces: named }, paperFonts: paper, arabicBody });
+  Object.assign(job, { pageFonts: { ...page, faces: named }, paperFonts: paper, arabicBody, isWholeOnPaper: stand.whole });
   job.notes.push(...notes);
   for (const [family, letters] of Object.entries(missing))
     job.notes.push(note("files", `${family} has no ${lettersOf(letters)}; there the system's font stands in.`));
+  if (stand.beside.length) job.notes.push(note("first", accentsBeside(stand.beside)));
 }
+
+const accentsBeside = (letters) =>
+  `In the PDFs and in page.jpg the font of this computer sets the accent of ${lettersOf(letters)} beside the letter. ` +
+  'Give "fonts", a folder easyfontkit made of a family with these letters.';
 
 const LETTERS_MOST = 8;
 const lettersOf = (letters) => {
@@ -106,7 +111,7 @@ function lookOf(job) {
   return {
     press, release, lang: language.tag, words, rtl, theme, fonts: job.pageFonts, printFonts: job.paperFonts, pictures: job.pictures,
     portraits: job.portraits, logos: job.logos, film: job.film, embargo: running, page: call.page || "",
-    paper: call.paper, asOf, arabicBody: job.arabicBody, brandName: brand.name, files,
+    paper: call.paper, asOf, arabicBody: job.arabicBody, isWholeOnPaper: job.isWholeOnPaper, brandName: brand.name, files,
   };
 }
 

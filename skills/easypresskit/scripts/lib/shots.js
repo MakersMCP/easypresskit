@@ -190,8 +190,11 @@ function asColumns({ html, width, height, margins, pages, foot }) {
   if (!margins) return html;
   const { top, side, bottom } = margins;
   const [inside, high] = [width - 2 * side, height - top - bottom];
+  // One that fills its only page to the last line can come out a line longer on a screen, whose
+  // letters stand at whole pixels: it goes on into the margin and not into a column beside it.
+  const columns = pages > 1 ? `column-width:${inside}mm;column-gap:${2 * side}mm;column-fill:auto` : "";
   const style = `<style>html{background:#fff}body{width:${inside}mm;height:${high}mm;margin:${top}mm ${side}mm ${bottom}mm;
-column-width:${inside}mm;column-gap:${2 * side}mm;column-fill:auto}
+${columns}}
 .foot-line{position:absolute;top:${height - bottom + 6}mm;width:${inside}mm;display:flex;justify-content:space-between;white-space:nowrap}
 .foot-line{font:8.5pt ${foot ? foot.font : "sans-serif"};color:${foot ? foot.color : "#000"}}</style>`;
   const lines = Array.from({ length: foot ? pages : 0 }, (_, at) => {

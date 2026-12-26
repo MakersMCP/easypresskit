@@ -39,8 +39,13 @@ const HOLDS_HTML = new Set(["foreignobject", "desc", "title"]);
 
 // The attributes anybody here asks for. No other one is kept.
 const KEPT = new Set(
-  ("alt aria-label class data-cfemail data-original data-src data-srcset data-lazy-src download height href lang src srcset " +
-    "width").split(" "),
+  ("alt aria-label class data-cfemail data-original data-src data-srcset data-lazy-src download height hidden href lang open src " +
+    "srcset style type width").split(" "),
+);
+
+// Elements that end with their own end tag alone, so what is hidden with one of them is known.
+const HOLDERS = new Set(
+  "article aside details dialog div fieldset footer form header label main menu nav ol search section span ul".split(" "),
 );
 
 // Bounds. An address of more letters leads nowhere a file is, and is most often the whole
@@ -49,6 +54,9 @@ const ADDRESS_MOST = 4096;
 const SET_MOST = 65536;
 const WORDS_MOST = 300; // of a link
 const LINKS_MOST = 20_000;
+// The most letters of all addresses of a page together. A page may name a long address by which
+// each of its links goes, and 40,000 of them made whole took 755 MB.
+const ADDRESSES_MOST = 4_000_000;
 
 // Stands between two boxes that have no space between them. What it becomes is told once
 // the line is whole (joined).
@@ -188,6 +196,7 @@ function writer() {
 
 // ─── addresses ────────────────────────────────────────────────────────────
 
+// Gives an address made whole by `base`, or "" where it is none.
 const resolver = (base) => (raw) => {
   const address = raw.trim();
   if (!address || address.length > ADDRESS_MOST || !URL.canParse(address, base || undefined)) return "";
@@ -229,12 +238,14 @@ function largestOf(set) {
 //                 those of a picture or a sign in it; how many lines stood before its end
 //   pictures      [{ src, alt, w, h, set, inLink }]: `set` the largest of its other sizes,
 //                 `inLink` the address of the link around it, both whole
-//   media         [{ tag, src }]
+//   media         [{ tag, src, set }], `set` as with a picture
 //   cf            whether Cloudflare hides a mail address on it
+//   password      whether it has a field for a password that is not hidden
+//   forms         the lines of the forms with such a field, [[from, to]], `to` the first behind it
 //   scripts       how many scripts it has
 //   inlineSvg     how many drawings stand in the page itself
 //   paths         how many paths of a computer its code holds
-//   over          whether it has more links than are kept
+//   over          whether it has more links than are kept, or longer ones together
 function readPage(html, base = "") {
   // Elements without an end, by name: from the second look on they are no such element.
   const endless = new Set();
@@ -249,8 +260,12 @@ function readPage(html, base = "") {
 
 function walk(html, base, endless) {
   const words = writer();
-  const page = { title: "", lang: "", links: [], pictures: [], media: [], cf: false, scripts: 0, inlineSvg: 0, base: "", over: false };
-  const state = { page, words, html, endless, link: null, passing: null, depth: 0, holds: 0, pre: 0, afterBox: false, at: 0 };
+  const page = {
+    title: "", lang: "", links: [], pictures: [], media: [], cf: false, password: false, forms: [], scripts: 0, inlineSvg: 0, base: "",
+    over: false,
+  };
+  const state = { page, words, html, endless, link: null, passing: null, depth: 0, holds: 0, pre: 0, afterBox: false, at: 0,
+    hidden: null, form: null };
   while (state.at < html.length) {
     const next = html.indexOf("<", state.at);
     const stop = next < 0 ? html.length : next;
@@ -261,6 +276,7 @@ function walk(html, base, endless) {
   }
   closeLink(state);
   words.end();
+  closeForm(state);
   return { ...page, lines: words.lines, letters: words.letters(), unended: state.passing || "" };
 }
 
@@ -318,7 +334,10 @@ function opens(state, tag) {
   if (name === "html") page.lang ||= (/^[\w-]{1,35}$/.exec((attributes.get("lang") || "").trim()) || [""])[0];
   if (name === "base") page.base ||= attributes.get("href") || "";
   if (attributes.has("data-cfemail") || /__cf_email__/.test(attributes.get("class") || "")) page.cf = true;
+  hides(state, tag);
   seam(state, name);
+  if (name === "form") state.form ||= { from: words.lines.length, asks: false };
+  if (name === "input") asksForPassword(state, attributes);
   if (name === "pre") state.pre++;
   if (HEADINGS.has(name)) words.mark(HEADINGS.get(name));
   else if (name === "li") words.mark("- ");
@@ -340,9 +359,41 @@ function closes(state, tag) {
   if (name === "a") closeLink(state);
   if (name === "pre" && state.pre) state.pre--;
   if (BLOCKS.has(name)) state.words.end();
+  if (name === "form") closeForm(state);
+  if (state.hidden && state.hidden.name === name && !--state.hidden.depth) state.hidden = null;
   if (HEADINGS.has(name) || name === "li") state.words.mark("");
   state.afterBox = true;
 }
+
+// ─── a field for a password ───────────────────────────────────────────────
+
+// Hidden by what the element itself says: many a shop has its login on every page and shows it
+// once it is asked for. What a style sheet hides is not known here.
+const HIDES = /(?:^|;)\s{0,9}(?:display\s{0,9}:\s{0,9}none|visibility\s{0,9}:\s{0,9}hidden)/i;
+const isHidden = ({ name, attributes }) =>
+  attributes.has("hidden") || HIDES.test((attributes.get("style") || "").slice(0, 2000)) || (name === "dialog" && !attributes.has("open"));
+
+// Keeps in mind which element hides what comes, up to its own end.
+function hides(state, tag) {
+  const { hidden } = state;
+  if (hidden) hidden.depth += Number(hidden.name === tag.name);
+  else if (HOLDERS.has(tag.name) && isHidden(tag)) state.hidden = { name: tag.name, depth: 1 };
+}
+
+function asksForPassword(state, attributes) {
+  if (!/^\s{0,9}password\s{0,9}$/i.test(attributes.get("type") || "")) return;
+  if (state.hidden || isHidden({ name: "input", attributes })) return;
+  state.page.password = true;
+  if (state.form) state.form.asks = true;
+}
+
+function closeForm(state) {
+  const { form, page, words } = state;
+  if (form && form.asks) page.forms.push([form.from, words.lines.length]);
+  state.form = null;
+}
+
+// ─── what is passed over, and what stands in the words ────────────────────
 
 // Whether a tag inside an element that is passed over begins something of the page again.
 function passes(state, tag) {
@@ -426,16 +477,33 @@ function picture(state, attributes) {
 
 function media(page, tag, attributes) {
   const src = attributes.get("src") || "";
-  if (src && page.media.length < LINKS_MOST) page.media.push({ tag, src });
+  const set = largestOf(attributes.get("srcset") || "");
+  if ((src || set) && page.media.length < LINKS_MOST) page.media.push({ tag, src, set });
 }
 
 // The page as readPage() gives it, its addresses made whole: only now, as the address they
-// go by can stand behind them.
+// go by can stand behind them. Once they hold ADDRESSES_MOST letters together the rest is left
+// out, as links past LINKS_MOST are: first pictures' and films', which come behind the links.
 function finished({ unended, base: named, ...page }, html, base) {
   const whole = resolver((named && resolver(base)(named)) || base);
-  for (const link of page.links) link.href = whole(link.raw);
-  for (const one of page.pictures) Object.assign(one, { src: whole(one.src), set: whole(one.set), inLink: whole(one.inLink) });
-  for (const one of page.media) one.src = whole(one.src);
+  let left = ADDRESSES_MOST;
+  // Those of `all` there is still room for, each with its addresses made whole by `made`.
+  const kept = (all, made) => {
+    const some = [];
+    for (const one of all) {
+      Object.assign(one, made(one));
+      left -= [one.href, one.raw, one.src, one.set, one.inLink].reduce((sum, address) => sum + (address || "").length, 0);
+      if (left < 0) {
+        page.over = true;
+        break;
+      }
+      some.push(one);
+    }
+    return some;
+  };
+  page.links = kept(page.links, ({ raw }) => ({ href: whole(raw) }));
+  page.pictures = kept(page.pictures, ({ src, set, inLink }) => ({ src: whole(src), set: whole(set), inLink: whole(inLink) }));
+  page.media = kept(page.media, ({ src, set }) => ({ src: whole(src), set: whole(set) }));
   return { ...page, paths: pathsIn(html) };
 }
 

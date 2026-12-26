@@ -9,9 +9,10 @@ const path = require("node:path");
 const { ofFile } = require("./given");
 const { headOf } = require("./head");
 const { zipNames } = require("./zipnames");
-const { readWords, partLine, isFileLink, textOf, MOST: WEB, EMPTY_FILE } = require("./checkweb");
-const { NO_HOST } = require("./checklines");
+const { readWords, partLine, textOf, MOST: WEB, EMPTY_FILE } = require("./checkweb");
+const { NO_HOST, isWeb, isFileLink, addressFault } = require("./pagelinks");
 const { FILE_END } = require("./rules");
+const { nameIn } = require("./keys");
 const { refusal } = require("./faults");
 const { quoted, short, count, shown } = require("./text");
 
@@ -147,7 +148,7 @@ function pointed(page, { files, others }) {
   for (const { href, text, alt } of page.links) note(href, "link", text || alt);
   for (const { src, set, alt } of page.pictures) for (const one of [src, set]) if (one) note(one, "picture", alt);
   for (const { src } of page.media) if (src) note(src, "picture", "");
-  return { uses, missing: [...missing].map(([name, why]) => ({ name, why })), above: above.size, fromTop: fromTop.size };
+  return { uses, missing: [...missing].map(([name, why]) => ({ name: nameIn(name), why })), above: above.size, fromTop: fromTop.size };
 }
 // Why a name that a page points to is no file of the folder: it is there as something else,
 // lies behind a link, or is not there.
@@ -217,7 +218,8 @@ async function readFolder(given, { log = () => {}, now }) {
   }));
   const left = lookAtAll(home, files, began);
   if (found.left || left) notes.push(`This folder was read only in part: ${found.left || left}. So nothing is called missing here.`);
-  const onWeb = page.links.filter((link) => /^https?:/.test(link.href) && !placeIn(link.href) && isFileLink(link));
+  const isAway = ({ href }) => isWeb(href) && !placeIn(href) && !addressFault(href);
+  const onWeb = page.links.filter((link) => isAway(link) && isFileLink(link));
   const away = new Set(onWeb.map(({ href }) => href));
   if (away.size) notes.push(`The page links to ${count(away.size, "file")} on the web; a check of a folder asks for none of them.`);
   notes.push(...outLines(out));

@@ -25,10 +25,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { note, refusal } = require("./faults");
 const { FORMAT, readRecord, KINDS } = require("./earlier");
+const { folderOf } = require("./paths");
 const { plain } = require("./inline");
 const { numbersIn } = require("./quantity");
 const { dayWords } = require("./days");
-const { count, list, oneLine, short, shown } = require("./text");
+const { count, list, namesUpTo, oneLine, short, shown } = require("./text");
+const { withoutKeys } = require("./keys");
 const { creditOf, fold, NUMBER, tableLanguage } = require("./words");
 
 // ─── the earlier kit ──────────────────────────────────────────────────────
@@ -41,10 +43,9 @@ const fewOf = (value) => listOf(value).slice(0, 60);
 
 // The folder of an earlier kit, or its presskit.json.
 function readBefore(given) {
-  const isFile = path.basename(given).toLowerCase() === "presskit.json";
-  const folder = isFile ? path.dirname(given) : given;
+  const folder = folderOf(given);
   const file = path.join(folder, "presskit.json");
-  const called = `"${shown(given)}"`;
+  const called = `"${shown(withoutKeys(given))}"`;
   if (!fs.existsSync(file))
     throw refusal(`before: there is no presskit.json in ${called}. Give the folder of an earlier press kit, or leave "before" out`);
   const record = readRecord(folder, KINDS.kit);
@@ -591,8 +592,6 @@ function searched(gone, { named, files }, how) {
 
 // An answer names ten places, and the report all of them.
 const MOST_PLACES = 10;
-const namesUpTo = (all, most, more) =>
-  all.length > most ? `${all.slice(0, most).join(", ")} and ${count(all.length - most, ...more)}` : list(all);
 // The note `words` makes of a list of places, with the whole list in `full` where the answer cuts it.
 function placesNote(places, words, more = ["more place"]) {
   const all = [...new Set(places)];

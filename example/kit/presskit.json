@@ -1,9 +1,9 @@
 {
  "kit": "easypresskit",
- "version": "0.1.0",
+ "version": "0.1.1",
  "format": 1,
  "name": "Lanternfish One",
- "made": "2026-12-25",
+ "made": "2026-12-26",
  "as_of": "2026-11-03",
  "lang": "en",
  "settings": {
@@ -482,18 +482,18 @@
   },
   {
    "name": "press/press.css",
-   "bytes": 9763,
-   "sha256": "513976b022c253698cbed20ee4ddf3d3ae830e9b728630c1951cb1a6a59357a9"
+   "bytes": 9858,
+   "sha256": "8c88bd09dca5a04776d14f1a49e3a19442a1357e2e8a29535f83689f765ed5b9"
   },
   {
    "name": "press/index.html",
-   "bytes": 8544,
-   "sha256": "65fbf19f6c6066eaeff52666255002b97c1d6678dd2a40ac7834f2920f62ac56"
+   "bytes": 8530,
+   "sha256": "8234e28038898220632928852e9ced91b895b5e4eac708e6ce7011df2c6ddc72"
   },
   {
    "name": "press/lanternfish-one-press-release.html",
-   "bytes": 1850,
-   "sha256": "7ee0bb7fbe49ce5f71044735b86b14f8d08008fd707769d765d78b15e9ad62ca"
+   "bytes": 1836,
+   "sha256": "ea7731e4206ac5d07b0c2665fc8dd55473a44f017a4d8f398dd9232464efe582"
   },
   {
    "name": "press/lanternfish-one-press-kit.zip",
@@ -512,8 +512,8 @@
   },
   {
    "name": "PRESSKIT.md",
-   "bytes": 3136,
-   "sha256": "070d972b289008c96004645188101a4a280346e839d84699778b0b89489ac1d0"
+   "bytes": 3383,
+   "sha256": "3f3bb79997b6f95b7d31395318c9f7ce473e645ba6f2be1c326fd5046d51f043"
   }
  ],
  "fonts": [],
@@ -543,7 +543,7 @@
  "taken_out": [],
  "changes": [],
  "notes": [
-  "The brand's fonts Marlin Sans and Inter are not in this kit; the page uses the system's. easyfontkit brings the files: {\"url\": \"https://lanternfish.example\"}, then give its folder as \"fonts\"."
+  "The brand's fonts Marlin Sans and Inter are not in this kit; the page uses the system's. Where the site sends font files, easyfontkit brings them: {\"url\": \"https://lanternfish.example\"}, then give its folder as \"fonts\". Where it uses fonts that every computer has there is no file to bring, and nothing to do."
  ],
  "release": "Lanternfish One goes on sale",
  "page_zip": false

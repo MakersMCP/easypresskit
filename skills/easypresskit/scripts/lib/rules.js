@@ -12,6 +12,7 @@
 const { days, toCome } = require("./days");
 const { CURRENCY_WORDS } = require("./quantity");
 const { oneLine } = require("./text");
+const { keysOut, loginsOf, loginsOut } = require("./keys");
 const { readPage } = require("./readpage");
 const { LANGUAGES, WORDS } = require("./words");
 
@@ -93,6 +94,14 @@ function mailsOn(page) {
     if (!all.has(mail.toLowerCase())) all.set(mail.toLowerCase(), mail);
   const mails = [...all.values()];
   return [...mails.filter(forPress), ...mails.filter((mail) => !forPress(mail))];
+}
+
+// Whether a mail address stands on a page outside its forms for a password: the one that a page
+// before a login names in there is for whoever has forgotten it.
+function hasOwnMail(page) {
+  const isOutside = (at) => !page.forms.some(([from, to]) => at >= from && at < to);
+  const links = page.links.filter(({ after }) => isOutside(after));
+  return mailsOn({ links, lines: page.lines.filter((_, at) => isOutside(at)) }).length > 0;
 }
 
 // An address written out against programs, "press (at) example (dot) com": with a sign for
@@ -314,7 +323,8 @@ const withoutMark = (line) => line.replace(/^(?:#{1,6}|-) /, "");
 //   days       the days on it still to come, ["2027-03-03"], in their order, for whoever
 //              has only one reading; the first 1,000,000 letters are looked at
 function judgeWords(page, { now }) {
-  const lines = page.lines.map(withoutMark);
+  // No quote has what may be a key in an address, and no rule reads in there.
+  const lines = page.lines.map((line) => keysOut(withoutMark(line)));
   const mails = mailsOn(page);
   const spelt = mails.length ? "" : firstOf(lines, speltIn);
   const tries = { left: LOOKED_AT };
@@ -442,7 +452,11 @@ function homeLink(page, address) {
 // time.
 function readAndJudge(html, base, { now }) {
   const page = readPage(html, base);
+  // Before a rule takes "word@files.example" for a mail address, and for page.md too.
+  const shown = [...page.pictures, ...page.media].flatMap(({ src, set }) => [src, set]);
+  const logins = loginsOf([...page.links.map(({ href }) => href), ...shown]);
+  page.lines = page.lines.map((line) => loginsOut(line, logins));
   return { page, said: judgeWords(page, { now }) };
 }
 
-module.exports = { judgeWords, linksOf, homeLink, isRoot, mailsIn, speltIn, readAndJudge, FILE_END };
+module.exports = { judgeWords, linksOf, homeLink, isRoot, mailsIn, hasOwnMail, speltIn, readAndJudge, FILE_END };

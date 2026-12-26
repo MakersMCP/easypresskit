@@ -4,6 +4,7 @@
 // files it was made from, and the two pictures to look at before the kit goes on.
 
 const { createHash } = require("node:crypto");
+const { cssOf } = require("./look");
 const { shootPage, shootPrints } = require("./shots");
 const { writeZip, readZip } = require("./zip");
 const { besideOf } = require("./checkkit");
@@ -16,7 +17,10 @@ async function pack(job) {
   packed(job, zip, job.entries);
   job.zipSize = run.files().find(({ file }) => file === zip).bytes;
   log("Drawing the pictures to look at");
-  const files = besideOf(job);
+  // The page asks each reader's computer for its first font. This one's can lack letters, and
+  // then the picture shows the page as a computer that has them does.
+  const drawn = () => ({ "press.css": { bytes: Buffer.from(cssOf({ ...look, whole: true })), mime: "text/css" } });
+  const files = { ...besideOf(job), ...(look.isWholeOnPaper ? drawn() : {}) };
   const shot = await shootPage(studio, { html: run.read(`${web}/index.html`).toString("utf8"), beside: files });
   run.write("page.jpg", shot.bytes);
   job.shown = shot.shown;
@@ -52,9 +56,15 @@ function packPage(job) {
   const inside = run.files().filter(({ file }) => file.startsWith("press/"));
   const entries = inside.map(({ file, bytes }) => ({ name: file, file, size: bytes, read: (from, to) => run.readPart(file, from, to) }));
   packed(job, "press-page.zip", entries);
-  for (const file of [look.files.zip, look.files.sheet, look.files.releasePdf].filter(Boolean)) run.write(file, run.read(`press/${file}`));
+  for (const file of [look.files.zip, look.files.sheet, look.files.releasePdf].filter(Boolean)) {
+    // A piece at a time, as the ZIP for writers holds every picture and can be gigabytes.
+    const { bytes: long } = inside.find((one) => one.file === `press/${file}`);
+    const out = run.open(file);
+    for (let at = 0; at < long; at += PIECE) out.write(run.readPart(`press/${file}`, at, Math.min(long, at + PIECE)));
+    out.end();
+  }
   run.setAside("press");
   job.inPage = inside;
 }
 
-module.exports = { pack };
+module.exports = { pack, packPage };

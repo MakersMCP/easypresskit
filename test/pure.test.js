@@ -13,7 +13,7 @@ const path = require("node:path");
 const test = require("node:test");
 const { spawnSync } = require("node:child_process");
 const { dir } = require("./helpers");
-const { REFUSALS, TAKEN, argvOf } = require("./cases");
+const { REFUSALS, TAKEN, TEXTS, argvOf } = require("./cases");
 const { readArgv, readObject, build } = require("../skills/easypresskit/scripts/easypresskit");
 
 const CLI = path.resolve(__dirname, "../skills/easypresskit/scripts/easypresskit.js");
@@ -317,7 +317,10 @@ test("the fixture's report comes whole, however long it is", () => {
 
 test("easypresskit's build stays pure: easypresskit.js loaded in a process of its own, not as main, does no act and changes nothing, and its build over the calls of cases.js, through both readers, does no act, with each way out stubbed to throw, and ends each call as it does here", () => {
   const corpus = [];
-  for (const [params, , only] of [...REFUSALS, ...TAKEN]) {
+  // The hour of an embargo is judged by the clock and by the zones of the machine:
+  // test/judged.test.js holds that nothing is opened for one.
+  const hasHour = ([{ embargo }]) => embargo && embargo !== "lifted";
+  for (const [params, , only] of [...REFUSALS, ...TAKEN, ...TEXTS.filter((one) => !hasHour(one))]) {
     // What JSON writes of an object is what a program hands over.
     corpus.push({ object: JSON.parse(JSON.stringify(params)) });
     if (!only) corpus.push({ argv: argvOf(params) });

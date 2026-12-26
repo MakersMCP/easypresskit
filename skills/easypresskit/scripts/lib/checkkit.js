@@ -4,12 +4,13 @@
 // PDFs, that every file is led to, what is left in each, and the day of an embargo in every
 // name. verify.js and leaks.js look at one page, one PDF, one file; this knows which there are.
 
-const { checkPage, unnamed, checkPdf, wordsOn, wordsIn } = require("./verify");
+const { checkPage, unnamed, checkPdf, wordsOn, wordsIn, tight } = require("./verify");
 const { ownOf, leakIn } = require("./leaks");
-const { note } = require("./faults");
+const { fault, note, stopAt } = require("./faults");
 const { dayWords } = require("./days");
 const { plain } = require("./inline");
-const { count } = require("./text");
+const { wordsOf } = require("./pressmd");
+const { clusters, count } = require("./text");
 
 const MIME = {
   css: "text/css", html: "text/html; charset=utf-8", svg: "image/svg+xml", jpg: "image/jpeg", png: "image/png", webp: "image/webp",
@@ -39,13 +40,27 @@ async function checkPages(job) {
   throw new Error(`The kit found a fault of its own in what it made, and nothing was kept. ${faults.slice(0, 5).join("; ")}${more}`);
 }
 
+// Which lines of press.md and of the release hold a word so long that it left the page, though
+// the page breaks such words: the user can put a space into it, and nobody else can mend it.
+// Where no word is that long the fault is the kit's own.
+const LONG_WORD = 25;
+function tooLong({ press, release, names }, cut) {
+  const lines = wordsOf(press, release, names);
+  return cut.flatMap((words) => {
+    const longest = Math.max(...words.split(/\s+/).map((word) => clusters(word).length));
+    const line = longest >= LONG_WORD && lines.find(({ text }) => tight(text).includes(tight(words)));
+    if (!line) return [];
+    return [fault(`a word of ${longest} letters in ${line.what} leaves the page; write it with a space in it`, { file: line.file, line: line.at })];
+  });
+}
+
 const lineOf = ({ running }) => (running ? running.line : "");
 
 // Both pages, and that every file beside them is led to from one.
 async function checkWeb(job) {
   const { look, run, web, studio } = job;
   const files = besideOf(job);
-  const [faults, linked] = [[], []];
+  const [faults, linked, cut] = [[], [], []];
   const pages = [["index.html", wordsOn(look)]];
   if (look.release) pages.push([look.files.releaseHtml, { once: wordsIn(look.release), credits: [] }]);
   for (const [file, words] of pages) {
@@ -53,7 +68,9 @@ async function checkWeb(job) {
     const seen = await checkPage(studio, { html, files, words, line: lineOf(job) });
     faults.push(...seen.faults.map((wrong) => `${file}: ${wrong}`));
     linked.push(...seen.links);
+    cut.push(...seen.cut);
   }
+  stopAt(tooLong(job, cut));
   const css = run.read(`${web}/press.css`).toString("utf8");
   return [...faults, ...unnamed(Object.keys(files), linked, css).map((file) => `nothing leads to ${file}`)];
 }
@@ -67,10 +84,11 @@ function checkPapers(job) {
   const reach = contact ? [contact.name, contact.role, contact.mail, contact.phone].filter(Boolean) : [];
   const papers = [
     ...(sheet ? [[files.sheet, sheet.pages, [plain(press.line), ...facts, ...reach]]] : []),
-    ...(letter ? [[files.releasePdf, letter.pages, wordsIn(look.release)]] : []),
+    ...(letter ? [[files.releasePdf, letter.pages, wordsIn(look.release), letter.prints.foot ? letter.prints.foot.words : ""]] : []),
   ];
-  return papers.flatMap(([file, pages, words]) => {
-    const { faults, lost } = checkPdf(run.read(`${web}/${file}`), { pages, paper, words: words.filter(Boolean), line: lineOf(job), rtl });
+  return papers.flatMap(([file, pages, words, foot = ""]) => {
+    const about = { pages, paper, words: words.filter(Boolean), line: lineOf(job), foot, rtl };
+    const { faults, lost } = checkPdf(run.read(`${web}/${file}`), about);
     if (lost.length) job.notes.push(note("files", outOfOrder(file, lost)));
     return faults.map((wrong) => `${file}: ${wrong}`);
   });

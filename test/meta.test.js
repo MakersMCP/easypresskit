@@ -200,6 +200,11 @@ test("a file cut anywhere throws nothing and says that it is not whole, and the 
   assert.deepEqual([head.w, head.h, head.whole, head.held], [8, 8, false, ["place", "camera", "hour"]]);
 });
 
+test("a JPEG says in how many passes it is drawn, empty ones among them, and no other kind has any", () => {
+  assert.deepEqual([1, 12, 101, 3000].map((scans) => read(made.passes(scans)).scans), [1, 12, 101, 3000]);
+  assert.deepEqual([read(jpeg()).scans, read(png()).scans, read(webp()).scans], [1, undefined, undefined]);
+});
+
 test("the parts of a file reach from its head to its end without a gap, so that what may stay can be written again", () => {
   const tiff = made.exif({ first: CAMERA });
   for (const [bytes, from] of [

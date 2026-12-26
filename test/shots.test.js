@@ -193,3 +193,17 @@ test("the pages of a release in prints.jpg are those of its PDF: as many, and th
   const places = (page) => Array.from({ length: 900 }, (_, at) => [across(page, at), 0.1 + Math.floor(at / 60) * 0.01]);
   for (const page of [0, 1, 2]) assert.ok(Math.min(...(await lightAt(bytes, places(page)))) < 150, `page ${page + 1} is empty there`);
 });
+
+test("a release that fills its only page stands in prints.jpg where it stands on its paper, in Arabic too", chrome, async () => {
+  const k = kit("lanternfish");
+  // Nothing dark is in the margin at the left, on any line.
+  const margin = Array.from({ length: 6000 }, (_, at) => [0.018 + (at % 12) * 0.0025, 0.02 + Math.floor(at / 12) * 0.0019]);
+  const words = (count) => Array.from({ length: count }, (_, at) => ["مصباح", "دراجة", "يضيء", "وحده"][at % 4]).join(" ");
+  // The lengths at which the letters are set a step smaller, and the page is filled again.
+  for (let count = 464; count <= 528; count += 8) {
+    const release = { ...k.release, blocks: [{ k: "p", text: words(count) }] };
+    const { pages, prints } = await drawLetter({ ...k, lang: "ar", rtl: true, release }, browser);
+    assert.equal(pages, 1, `${count} words`);
+    assert.ok(Math.min(...(await lightAt(await shootPrints(browser, [prints]), margin))) > 200, `${count} words stand in the margin`);
+  }
+});
