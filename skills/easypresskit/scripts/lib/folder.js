@@ -730,6 +730,9 @@ function stopBySignal(signal) {
     setTimeout(() => process.exit(SIGNALS[signal] || 143), 500);
     return;
   }
+  // An exit by the code waits for a name the system still looks up, up to 10 s and more,
+  // where a signal does not.
+  require("./address").endPastLookups();
   process.exit(SIGNALS[signal] || 143);
 }
 

@@ -225,6 +225,45 @@ test(
   },
 );
 
+// Its DNS gives no answer: here the lookup holds one of Node.js's threads as the
+// system's does, at a pipe nobody opens, so that only a run that waits for no thread ends.
+const HELD = `const fs = require("node:fs");
+require("node:dns").promises.lookup = () => new Promise(() => {
+  fs.open(process.env.HELD_PIPE, "r", () => {});
+  fs.writeSync(2, "looking\\n");
+});
+`;
+test(
+  "a check stopped by a signal that ends it by its code ends while the system still looks up a name",
+  { ...posix, skip: posix.skip || (typeof process.execve !== "function" && "Node.js before 22.15 waits for the system") },
+  async () => {
+    const at = place("held");
+    const [preload, pipe, browser] = ["held.js", "pipe", "browser"].map((name) => path.join(at, name));
+    fs.writeFileSync(preload, HELD);
+    assert.equal(spawnSync("mkfifo", [pipe]).status, 0);
+    fs.writeFileSync(browser, "#!/bin/sh\n", { mode: 0o755 });
+    const before = all(at);
+    for (const [signal, code] of [["SIGQUIT", 131], ["SIGXCPU", 152]]) {
+      const child = spawn(process.execPath, ["--require", preload, CLI, "--check", "https://dead.example/press"], {
+        cwd: at,
+        env: { ...process.env, HELD_PIPE: pipe, CHROME_PATH: browser },
+        stdio: ["ignore", "ignore", "pipe"],
+      });
+      const late = setTimeout(() => child.kill("SIGKILL"), 15_000);
+      let said = "";
+      child.stderr.on("data", (chunk) => {
+        if (!said.includes("looking") && `${said}${chunk}`.includes("looking")) child.kill(signal);
+        said += chunk;
+      });
+      const ended = await new Promise((resolve) => child.once("close", (...was) => resolve(was)));
+      clearTimeout(late);
+      assert.deepEqual(ended, [code, null], said);
+      assert.match(said, /\neasypresskit: stopped[^\n]*\n$/);
+      assert.deepEqual(all(at), before, signal);
+    }
+  },
+);
+
 test(
   "of two runs into one folder the second is refused with exit code 2 while the first works, and two with " +
     "no out each make a folder of their own",
