@@ -227,11 +227,13 @@ test(
 
 // Its DNS gives no answer: here the lookup holds one of Node.js's threads as the
 // system's does, at a pipe nobody opens, so that only a run that waits for no thread ends.
+// AS_FIRST stands for the first process of a container, which a signal raised again does not end.
 const HELD = `const fs = require("node:fs");
 require("node:dns").promises.lookup = () => new Promise(() => {
   fs.open(process.env.HELD_PIPE, "r", () => {});
   fs.writeSync(2, "looking\\n");
 });
+if (process.env.AS_FIRST) process.kill = () => true;
 `;
 test(
   "a check stopped by a signal that ends it by its code ends while the system still looks up a name",
@@ -243,10 +245,10 @@ test(
     assert.equal(spawnSync("mkfifo", [pipe]).status, 0);
     fs.writeFileSync(browser, "#!/bin/sh\n", { mode: 0o755 });
     const before = all(at);
-    for (const [signal, code] of [["SIGQUIT", 131], ["SIGXCPU", 152]]) {
+    for (const [signal, code, AS_FIRST = ""] of [["SIGQUIT", 131], ["SIGXCPU", 152], ["SIGTERM", 143, "1"]]) {
       const child = spawn(process.execPath, ["--require", preload, CLI, "--check", "https://dead.example/press"], {
         cwd: at,
-        env: { ...process.env, HELD_PIPE: pipe, CHROME_PATH: browser },
+        env: { ...process.env, HELD_PIPE: pipe, AS_FIRST, CHROME_PATH: browser },
         stdio: ["ignore", "ignore", "pipe"],
       });
       const late = setTimeout(() => child.kill("SIGKILL"), 15_000);

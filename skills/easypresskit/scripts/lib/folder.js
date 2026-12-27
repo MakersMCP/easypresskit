@@ -724,16 +724,19 @@ function stopBySignal(signal) {
   if (message) say(2, `easypresskit: ${terminal(shown(message))}\n`);
   for (const [name, listener] of watching) process.removeListener(name, listener);
   watching.clear();
-  if (process.platform !== "win32" && !CORE.has(signal) && process.listenerCount(signal) === 0) {
-    process.kill(process.pid, signal);
-    // Only reached when the signal does not end the process.
-    setTimeout(() => process.exit(SIGNALS[signal] || 143), 500);
-    return;
-  }
   // An exit by the code waits for a name the system still looks up, up to 10 s and more,
   // where a signal does not.
-  require("./address").endPastLookups();
-  process.exit(SIGNALS[signal] || 143);
+  const leave = () => {
+    require("./address").endPastLookups();
+    process.exit(SIGNALS[signal] || 143);
+  };
+  if (process.platform !== "win32" && !CORE.has(signal) && process.listenerCount(signal) === 0) {
+    process.kill(process.pid, signal);
+    // Only reached when the signal does not end the process, as the first one of a container.
+    setTimeout(leave, 500);
+    return;
+  }
+  leave();
 }
 
 // For the command line: from here to the end of the process a signal stops the run
