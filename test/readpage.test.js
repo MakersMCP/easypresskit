@@ -139,6 +139,37 @@ test("a field for a password counts where nobody hides it, and the lines of its 
   assert.deepEqual(read("<p>a<form><p>b<input type=password><p>c").forms, [[1, 3]]);
 });
 
+test("a field for a password that a style sheet hides is not one that is shown, by the rule that counts in a browser", () => {
+  const LOGIN = '<div class="box login" id="login"><form><input type="password" class="field"></form></div>';
+  const asks = (text, html = LOGIN) => readPage(html, BASE, { sheets: [{ text, media: "" }] }).password;
+  for (const css of [
+    ".login{display:none}", "#login { visibility : hidden }", "div.box.login{color:red;display:none}", ".a,.login , .b{display:none}",
+    ".field{display:none}", "input{display:none}", "/* } */.x{content:'}'}.login{display:none}", '@charset "utf-8";.login{display:none}',
+    "@layer utilities{.login{display:none}}", ".box{display:grid}.login{display:none}", "#login{display:none}.login{display:block}",
+    ".login{display:none!important}.login{display:block}", ".login{display:none}.open .login{display:block}",
+    ".login{display:none}.login.is-open{display:block}", ".login{display:none}@media print{.login{display:block}}",
+    "@media screen{.login{display:none}}", "@media print , all{.login{display:none}}",
+  ]) assert.equal(asks(css), false, css);
+  for (const css of [
+    "", ".other{display:none}", ".login.other{display:none}", ".page .login{display:none}", ".login:target{display:none}",
+    ".login{display:none}.login{display:flex}", ".login{display:none}@media (min-width:60em){.login{display:block}}",
+    "@media (max-width:40em){.login{display:none}}", "@media print{.login{display:none}}", "@media not print{.login{display:none}}", "/* .login{display:none}", ".a{.login{display:none}}",
+  ]) assert.equal(asks(css), true, css);
+  assert.equal(asks(".login{display:none}", LOGIN.replace("<div", '<div style="display:block"')), true);
+  assert.equal(asks(".md\\:off{display:none}", LOGIN.replace("box login", "md:off")), false);
+  // The media of a whole sheet counts as an "@media" around its rules does, and a sheet that forgot a bracket ends with it.
+  const by = (...sheets) => readPage(LOGIN, BASE, { sheets: sheets.map(([media, text]) => ({ media, text })) }).password;
+  const [HIDES, SHOWS] = [".login{display:none}", ".login{display:block}"];
+  for (const media of ["", "all", "screen", "only screen", "print, screen"]) assert.equal(by([media, HIDES]), false, media);
+  for (const media of ["(max-width:768px)", "only screen and (max-width: 768px)", "print", "print, handheld", "not screen"])
+    assert.equal(by([media, HIDES]), true, media);
+  assert.deepEqual([by(["", HIDES], ["(min-width:60em)", SHOWS]), by(["", HIDES], ["print", SHOWS])], [true, false]);
+  assert.deepEqual([by(["", ".a{"], ["", HIDES]), by(["", HIDES], ["", SHOWS]), by(["", SHOWS], ["", HIDES])], [false, true, false]);
+  assert.deepEqual(readPage(`<link rel="stylesheet" href="a.css" media="(max-width:9em)"><link rel="stylesheet" media="print" href="b.css">
+    <style>.x{}</style><link rel="icon" href="c.css"><style media="print">.y{}</style><link rel="stylesheet" href="d.css">`, BASE).sheets,
+  [{ href: `${BASE}a.css`, text: "", media: "(max-width:9em)" }, { href: "", text: ".x{}", media: "" }, { href: `${BASE}d.css`, text: "", media: "" }]);
+});
+
 test("all addresses of a page together hold four million letters at most, the links' before the pictures'", () => {
   const base = `http://lanternfish.example/${"a".repeat(4000)}/`;
   const many = (one) => Array.from({ length: 20_000 }, (_, n) => one(n)).join("");

@@ -62,6 +62,19 @@ test("no HTML holds the reader, whatever it repeats and whatever never closes", 
   assert.deepEqual(rows, []);
 });
 
+test("no style sheet holds the reader, whatever it repeats and whatever never closes", () => {
+  const rows = [];
+  const page = `${'<div class="a b c" id="d">'.repeat(200)}<input type=password>`;
+  const units = ["{", "}", "/*", '"', "'", ";", ".a", ".a,", ".a{", ".a{display:none}", "@media{", ".a{display:", "\\", "display:none", " ", "a{b{"];
+  for (const unit of units) {
+    for (const css of [fill(unit), `.a{${fill(unit)}`]) {
+      const time = over(() => readPage(page, "https://lanternfish.example/", { sheets: [{ text: css, media: "" }] }));
+      if (time) rows.push(`${JSON.stringify(unit)} in ${JSON.stringify(css.slice(0, 12))}: ${Math.round(time)} ms`);
+    }
+  }
+  assert.deepEqual(rows, []);
+});
+
 test("20,000 links are told apart in time", () => {
   const html = Array.from({ length: 20_000 }, (_, n) => `<a href="/${n}/${"press-".repeat(10)}">logo ${n}</a>`).join("");
   const page = readPage(html, "https://lanternfish.example/");

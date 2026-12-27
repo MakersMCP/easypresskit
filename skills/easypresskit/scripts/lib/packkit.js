@@ -5,6 +5,7 @@
 
 const { createHash } = require("node:crypto");
 const { cssOf } = require("./look");
+const { withWholeSigns } = require("./signs");
 const { shootPage, shootPrints } = require("./shots");
 const { writeZip, readZip } = require("./zip");
 const { besideOf } = require("./checkkit");
@@ -17,11 +18,14 @@ async function pack(job) {
   packed(job, zip, job.entries);
   job.zipSize = run.files().find(({ file }) => file === zip).bytes;
   log("Drawing the pictures to look at");
-  // The page asks each reader's computer for its first font. This one's can lack letters, and
-  // then the picture shows the page as a computer that has them does.
-  const drawn = () => ({ "press.css": { bytes: Buffer.from(cssOf({ ...look, whole: true })), mime: "text/css" } });
-  const files = { ...besideOf(job), ...(look.isWholeOnPaper ? drawn() : {}) };
-  const shot = await shootPage(studio, { html: run.read(`${web}/index.html`).toString("utf8"), beside: files });
+  // The page asks each reader's computer for its first font. This one's can lack letters, or
+  // set the stroke of a ≠ beside it, and then the picture shows the page as a computer that has
+  // them does.
+  const { isWholeOnPaper: whole, signs } = look;
+  const drawn = () => ({ "press.css": { bytes: Buffer.from(cssOf({ ...look, whole, shownSigns: signs })), mime: "text/css" } });
+  const files = { ...besideOf(job), ...(whole || signs.css ? drawn() : {}) };
+  const html = withWholeSigns(run.read(`${web}/index.html`).toString("utf8"));
+  const shot = await shootPage(studio, { html, beside: files });
   run.write("page.jpg", shot.bytes);
   job.shown = shot.shown;
   const prints = [job.sheet, job.letter].filter(Boolean).map((one) => one.prints);

@@ -6,7 +6,7 @@
 
 const { baseOf, isFlat } = require("./presscss");
 const { html, plain, words: written, escapeHtml } = require("./inline");
-const { clusters, oneLine } = require("./text");
+const { clusters, isFromTheRight, oneLine } = require("./text");
 const { say, creditOf, partWord, saysOnlyLogo, isLogoOf } = require("./words");
 
 // The signs around a quote, by language.
@@ -87,7 +87,13 @@ function writers(k) {
 
   // A file to take: what it is and how large, as "JPEG, 2700 × 1600, 3.4 MB".
   const file = (to, about) => link(to, ltr(about));
-  const credit = (one) => text(creditWords(one, k));
+  // In a page written from the right a credit with no letter of its writing, "Photo: Can Yılmaz,
+  // Studio Nord", is one piece: a name after its comma would else stand before the word. The word
+  // can be the kit's own, as it has none in Hebrew.
+  const credit = (one) => {
+    const line = creditWords(one, k);
+    return rtl && !isFromTheRight(line) ? `<bdi dir="ltr">${written(line)}</bdi>` : text(line);
+  };
   return { text, own, heading, link, block, blocks, quote, contact, contactLines, file, credit, html: (value) => html(value, { rtl }) };
 }
 

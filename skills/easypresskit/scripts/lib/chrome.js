@@ -385,13 +385,42 @@ function removeProfile(profile, socket = "", still = () => true) {
 // and its crash handlers, whose database is in the profile, so they are
 // found once the browser that started them is gone too. Chrome writes its
 // command line over as one line, so it is searched as text: in /proc on
-// Linux, from ps elsewhere.
+// Linux, from ps elsewhere. The brokers of helpers that have ended are among
+// them.
 function profileProcesses(profile) {
   const base = path.basename(profile);
   const holds = (command) => (command.includes("--user-data-dir=") || command.includes("--database=")) && command.includes(base);
-  return commandLines()
-    .filter(([, command]) => holds(command))
-    .map(([pid]) => pid);
+  const all = commandLines();
+  return [...all.filter(([, command]) => holds(command)).map(([pid]) => pid), ...leftBrokers(all)];
+}
+
+// The process Chrome has open files for a helper in its sandbox, on Linux, by
+// its command line, which names its type alone and no profile. One whose
+// helper has ended serves nobody. It ends by itself then, but not after
+// Ctrl-\, which reaches it too: it waits 5 s for the answer of the crash
+// handler, which has been killed. So those in this process's own group, which
+// a Chrome of the run joins, go with it, and one whose helper runs, as another
+// Chrome's, is left alone. After easybrandkit's lib/chrome.js.
+const BROKER = /[\0 ]--type=broker[\0 ]*$/;
+function leftBrokers(all) {
+  const brokers = process.platform === "linux" ? all.filter(([, command]) => BROKER.test(command)) : [];
+  if (!brokers.length) return [];
+  const helpers = new Set(all.filter(([, command]) => command.includes("--type=")).map(([pid]) => pid));
+  const { group: own } = kinOf(process.pid);
+  const isLeft = ({ parent, group }) => group === own && !helpers.has(parent);
+  return brokers.map(([pid]) => pid).filter((pid) => isLeft(kinOf(pid)));
+}
+
+// The parent and the process group of a process, from /proc, and neither where
+// it has ended.
+function kinOf(pid) {
+  try {
+    const stat = fs.readFileSync(`/proc/${pid}/stat`, "latin1");
+    const [, parent, group] = stat.slice(stat.lastIndexOf(")") + 2).split(" ").map(Number);
+    return { parent, group };
+  } catch {
+    return {};
+  }
 }
 
 // Every process's command line but this one's, [pid, command], as text.
@@ -475,8 +504,8 @@ function clearOldProfiles(tmp = tempFolder(), now = Date.now()) {
 // starts do, so that whatever keeps the run's group (makersmcp's
 // supervisor does) keeps its Chrome too. Its crash handlers start a
 // session of their own, and end once Chrome is gone. They are all found
-// by its profile. A helper can start another as the first ones go, so
-// they are looked for again.
+// by its profile, but for a broker (profileProcesses()). A helper can start
+// another as the first ones go, so they are looked for again.
 function stopChrome(child, profile) {
   kill(child);
   for (let round = 0; round < 3; round++) {

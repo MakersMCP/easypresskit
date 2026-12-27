@@ -2,7 +2,8 @@
 
 // The reading of a press page on the web, for check.js: the page itself, from a home page
 // the press page it leads to, and of each file that hangs on it the first 64 KB. Every
-// address goes through fetch.js, so to the public internet alone but for the address given.
+// address goes through fetch.js, so to the public internet alone but for the address given. Of a
+// page with a field for a password its style sheets are read too, as they may hide it.
 
 const { get, unready } = require("./fetch");
 const { guardFor, refusedAddresses } = require("./address");
@@ -17,7 +18,7 @@ const { keysOut, pathOf } = require("./keys");
 const { quoted, short, count, shown } = require("./text");
 
 const MOST = {
-  page: 5_000_000, pageTime: 20_000,
+  page: 5_000_000, pageTime: 20_000, sheet: 1_000_000,
   files: 60, atOnce: 6, head: 65_536, fileTime: 5_000,
   bytes: 20_000_000, time: 90_000, readTime: 10_000,
 };
@@ -77,19 +78,29 @@ function textOf({ headers, body }) {
 
 const EMPTY = {
   title: "", lang: "", lines: [], letters: 0, links: [], pictures: [], media: [], cf: false, password: false, forms: [], scripts: 0,
-  inlineSvg: 0, paths: 0,
+  inlineSvg: 0, paths: 0, sheets: [],
 };
 const UNSAID = { byRules: [], notFound: [], mails: [], days: [] };
 
 // The words of a page and what the rules find in them, out of a thread that is ended at its
 // time: { page, said, ended }, `ended` where it was.
-async function readWords(html, base, { now, time = MOST.readTime }) {
+async function readWords(html, base, { now, texts = null, time = MOST.readTime }) {
   try {
-    return { ...(await readInThread("rules.js", "readAndJudge", [html, base, { now }], { time })), ended: false };
+    return { ...(await readInThread("rules.js", "readAndJudge", [html, base, { now, texts }], { time })), ended: false };
   } catch (err) {
     if (!err.late && !err.large) throw err;
     return { page: EMPTY, said: UNSAID, ended: true };
   }
+}
+
+// The same with the style sheets the page names, where it has a field for a password that they may
+// hide: `load` gives the text of one by its address, or "". What was read stays where they take
+// too long.
+async function readWithSheets(read, html, base, { now, load }) {
+  if (!read.page.password || !read.page.sheets.length) return read;
+  const texts = Object.fromEntries(await Promise.all(read.page.sheets.map(async (address) => [address, await load(address)])));
+  const again = await readWords(html, base, { now, texts });
+  return again.ended ? read : again;
 }
 
 const cutWhy = (cut) =>
@@ -232,6 +243,17 @@ async function tailOf(way, { url, bytes }, { status, body }) {
   }
 }
 
+// The text of a style sheet, or "" where none came.
+async function sheetAt(way, address) {
+  if (way.usedUp() || addressFault(address)) return "";
+  try {
+    const { status, body } = await way.get(address, { most: MOST.sheet });
+    return status === 200 ? body.toString("utf8") : "";
+  } catch {
+    return "";
+  }
+}
+
 // Asks for each file but those whose address is at fault, which say so from the start.
 async function lookAtAll(way, files) {
   const waiting = files.filter(({ why }) => !why);
@@ -264,7 +286,8 @@ async function readWeb(given, { log = () => {}, now }) {
   if (new URL(given).pathname === "/" && isRoot(new URL(answer.url)) && !isPress && !read.ended)
     ({ answer, read, notes } = await fromHome(way, answer, read, { now, given: first }));
   notes.unshift(...further);
-  const { page, said, ended } = read;
+  const load = (address) => sheetAt(way, address);
+  const { page, said, ended } = await readWithSheets(read, textOf(answer), answer.url, { now, load });
   const why = [ended ? `its reader was ended after ${MOST.readTime / 1000} s` : "", cutWhy(answer.cut)].filter(Boolean).join(", and ");
   if (why) notes.push(partLine(why));
   const all = filesOf(page, answer.url);
@@ -288,4 +311,4 @@ async function readWeb(given, { log = () => {}, now }) {
   return { address: answer.url, at: at === first ? at : quoted(at, 77), page, said, files, inPart: Boolean(why), notes };
 }
 
-module.exports = { readWeb, readWords, partLine, textOf, MOST, EMPTY_FILE };
+module.exports = { readWeb, readWords, readWithSheets, partLine, textOf, MOST, EMPTY_FILE };

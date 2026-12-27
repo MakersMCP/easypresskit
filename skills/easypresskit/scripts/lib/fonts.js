@@ -264,7 +264,7 @@ const SYSTEM = {
 const systemFor = (lang) => (/^zh-(?:hant|tw|hk|mo)\b/i.test(lang) ? SYSTEM["zh-Hant"] : SYSTEM[lang.split("-")[0]] || "");
 
 // Families that have the accents of every Latin alphabet, Greek and Cyrillic.
-const WHOLE = '"Noto Sans","DejaVu Sans","Liberation Sans",Arial,';
+const WHOLE = ['"Noto Sans"', '"DejaVu Sans"', '"Liberation Sans"', "Arial"];
 const isArabicOrHebrew = (lang) => /^(?:ar|fa|ur|he)\b/i.test(lang);
 
 // The families of some words in CSS: that of `font`, a head or a body, then the system's.
@@ -273,10 +273,20 @@ const isArabicOrHebrew = (lang) => /^(?:ar|fa|ur|he)\b/i.test(lang);
 // WHOLE have Arabic letters too, and those of the language have the better ones.
 function stackOf(font, lang, { systemFirst = false, whole = false } = {}) {
   const own = font ? `"${font.family}",` : "";
-  const more = whole ? WHOLE : "";
+  const more = whole ? `${WHOLE.join()},` : "";
   const system = isArabicOrHebrew(lang) ? `${systemFor(lang)}${more}` : `${more}${systemFor(lang)}`;
   return `${systemFirst ? systemFor(lang) : ""}${own}${system}system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif`;
 }
+
+// The families of words on paper, { head, body }. Arabic goes to the computer's font first where
+// the given one has none, as single letters of another font would stand in the middle of its words.
+const stacksOnPaper = ({ head, body }, lang, { rtl, arabicBody, whole }) => ({
+  head: stackOf(head, lang, { whole }), body: stackOf(body, lang, { systemFirst: rtl && !arabicBody, whole }),
+});
+
+// The same families with the faces before them that draw signs such as ≠, where these need some:
+// `signs` is what signs.js gives.
+const withSigns = (stack, signs) => (signs && Object.hasOwn(signs.names, stack) ? `${signs.names[stack]},${stack}` : stack);
 
 // The @font-face rules of the faces, their files being in `folder`.
 const facesCss = ({ faces }, folder) =>
@@ -286,8 +296,8 @@ const facesCss = ({ faces }, folder) =>
     ...(css ? [`unicode-range:${css}`] : []), "font-display:swap}",
   ].join(";")).join("\n");
 
-// What the fonts lack for these words, asked in Chrome (probe.js): { none, missing, arabicBody, stand }.
-const withoutLetters = (studio, fonts, words, { lang = "en", paper = fonts } = {}) =>
-  require("./probe").withoutLetters(studio, fonts, words, { css: facesCss(fonts, "fonts/"), lang, paper });
+// What the fonts lack for these words, asked in Chrome (probe.js): { none, missing, arabicBody, stand, signs }.
+const withoutLetters = (studio, fonts, words, { lang = "en", rtl = false, paper = fonts } = {}) =>
+  require("./probe").withoutLetters(studio, fonts, words, { css: facesCss(fonts, "fonts/"), lang, rtl, paper });
 
-module.exports = { FILES_MOST, FONT_MOST: MOST, readFonts, fontsFor, withoutLetters, stackOf, facesCss };
+module.exports = { FILES_MOST, FONT_MOST: MOST, WHOLE, readFonts, fontsFor, withoutLetters, stackOf, stacksOnPaper, withSigns, facesCss };

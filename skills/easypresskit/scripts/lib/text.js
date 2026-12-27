@@ -39,9 +39,28 @@ const letters = (text) => clusters(text).length;
 const withLetters = (text) => String(text).split("\n").filter((line) => LETTER.test(line)).join("\n");
 const wordCount = (text) => wordsIn(withLetters(text)).length;
 
-// Characters only Traditional Chinese writes, and their Simplified forms.
-const TRADITIONAL = /[這個們來時會為國說學對開關從東動發經過還進樣點實麼現間長書車門見話讓頭]/gu;
-const SIMPLIFIED = /[这个们来时会为国说学对开关从东动发经过还进样点实么现间长书车门见话让头]/gu;
+// The signs of an old encoding of two bytes: the first byte runs from `row` to 0xf9, the second
+// one from `column` to 0xfe. A Node.js without the tables of such encodings gives none.
+function signsOf(encoding, row, column) {
+  const bytes = [];
+  for (let first = row; first <= 0xf9; first++) for (let second = column; second <= 0xfe; second++) bytes.push(first, second);
+  try {
+    return new Set(new TextDecoder(encoding).decode(Uint8Array.from(bytes)));
+  } catch {
+    return new Set();
+  }
+}
+
+// Whether Chinese words are in Traditional signs: more of them are only in Big5, the encoding of
+// Taiwan, than only in GB 2312, the mainland's first one, which has the Simplified signs. After
+// easybrandkit's lib/stand.js.
+let encoded = null;
+function isTraditional(text) {
+  encoded ||= { big5: signsOf("big5", 0xa4, 0x40), gb2312: signsOf("gb18030", 0xb0, 0xa1) };
+  const { big5, gb2312 } = encoded;
+  const only = (one, other) => (text.match(/\p{Script=Han}/gu) || []).filter((sign) => one.has(sign) && !other.has(sign)).length;
+  return only(big5, gb2312) > only(gb2312, big5);
+}
 
 // The language of CJK words, from their letters: Japanese where there is
 // kana, Korean where there is Hangul, else Chinese for Han, Traditional
@@ -52,8 +71,12 @@ function cjkLanguage(texts) {
   if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)) return "ja";
   if (/\p{Script=Hangul}/u.test(text)) return "ko";
   if (!/\p{Script=Han}/u.test(text)) return "";
-  return (text.match(TRADITIONAL) || []).length > (text.match(SIMPLIFIED) || []).length ? "zh-Hant" : "zh-Hans";
+  return isTraditional(text) ? "zh-Hant" : "zh-Hans";
 }
+
+// The language tag of a page of these words: "zh" alone does not say which of its two writings
+// they are in, and a font draws a sign of the one as the other has it.
+const chineseTag = (lang, texts) => (lang === "zh" && isTraditional(texts.join(" ")) ? "zh-Hant" : lang);
 
 // A letter of the Arabic script, which Arabic, Persian and Urdu are
 // written in, with the comma, digits and marks it shares with others.
@@ -75,10 +98,13 @@ const scriptsIn = (texts) => SCRIPTS.filter((name) => texts.some((text) => SCRIP
 
 // A letter of a script written from right to left: Arabic, Hebrew,
 // Syriac, Thaana, NKo and the others Unicode gives that direction.
-const FROM_THE_RIGHT = [
+const FROM_THE_RIGHT = `[${[
   "Arabic", "Hebrew", "Syriac", "Thaana", "Nko", "Samaritan", "Mandaic", "Adlam", "Hanifi_Rohingya", "Yezidi", "Mende_Kikakui",
-];
-const RTL = new RegExp(`[${FROM_THE_RIGHT.map((name) => `\\p{Script=${name}}`).join("")}]`, "u");
+].map((name) => `\\p{Script=${name}}`).join("")}]`;
+const RTL = new RegExp(FROM_THE_RIGHT, "u");
+
+// Whether words have such a letter.
+const isFromTheRight = (text) => RTL.test(text);
 
 // The languages written from right to left where their tag names no script, and the
 // scripts a tag can name that are.
@@ -207,6 +233,6 @@ function slug(text, { most = 48, words = 8, german = false } = {}) {
 }
 
 module.exports = {
-  clusters, wordsIn, letters, wordCount, cjkLanguage, arabicIn, scriptsIn, writtenBack, direction, shown, toJson, terminal, list, grouped,
-  count, namesUpTo, oneLine, short, quoted, size, slug,
+  FROM_THE_RIGHT, clusters, wordsIn, letters, wordCount, cjkLanguage, chineseTag, arabicIn, scriptsIn, isFromTheRight, writtenBack,
+  direction, shown, toJson, terminal, list, grouped, count, namesUpTo, oneLine, short, quoted, size, slug,
 };

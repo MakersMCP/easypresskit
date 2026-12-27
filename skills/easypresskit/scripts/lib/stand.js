@@ -11,6 +11,12 @@ const { stackOf } = require("./fonts");
 const ALPHABET = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u;
 const PLACE = "stand-letters";
 
+// Whether words are spelled with this letter. Unicode counts signs as Latin too that no word
+// needs, such as Ⅳ and the wide Ａ of Japanese, and a font may well leave those to another. A
+// letter that somebody struck out is none either.
+const isSpelledWith = (letter) =>
+  ALPHABET.test(letter) && /^\p{L}/u.test(letter) && !letter.includes("\u0338") && letter.normalize("NFKC") === letter.normalize("NFC");
+
 // In the page: writes the letters once in each weight, and gives those whose accent comes
 // beside them. An accent over its letter reaches out as far on both sides. A font that has the
 // letter and the accent and no place for it draws the accent 0.37 to 0.74 of the letters'
@@ -61,7 +67,7 @@ async function drawnIn(page, families, letters) {
 // computer's first font, as that has only some of the letters and a word would come out in two
 // fonts, or sets accents beside them; and the letters that no such family mends here.
 async function standFor(page, all, lang) {
-  const letters = all.filter((letter) => ALPHABET.test(letter));
+  const letters = all.filter(isSpelledWith);
   if (!letters.length) return { whole: false, beside: [] };
   const first = await drawnIn(page, stackOf(null, lang), letters);
   if (first.isOne && !first.beside.length) return { whole: false, beside: [] };

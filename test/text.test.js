@@ -9,7 +9,7 @@ const { inTime } = require("./helpers");
 const {
   clusters,
   wordsIn,
-  cjkLanguage,
+  chineseTag, cjkLanguage,
   arabicIn,
   scriptsIn,
   direction,
@@ -67,6 +67,12 @@ test("Japanese, Korean and both kinds of Chinese are told from their letters, an
     "zh-Hant",
     "",
   ]);
+  // Names of shops, which hold few of the most common signs.
+  for (const name of ["阜杭豆漿", "鼎豐小館", "臺灣茶葉", "蘭州拉麵"]) assert.equal(cjkLanguage([name]), "zh-Hant", name);
+  for (const name of ["阜杭豆浆", "兰州拉面", "鼎丰小馆"]) assert.equal(cjkLanguage([name]), "zh-Hans", name);
+  // "zh" says neither, and a tag that does say it stays.
+  assert.deepEqual([["zh", "蘭州拉麵"], ["zh", "兰州拉面"], ["zh", "Lanternfish"], ["zh-CN", "蘭州拉麵"], ["ja", "蘭州"]]
+    .map(([lang, text]) => chineseTag(lang, [text])), ["zh-Hant", "zh", "zh", "zh-CN", "ja"]);
   assert.deepEqual([arabicIn(["a", "سلام"]), arabicIn(["a"])], [true, false]);
   assert.deepEqual(scriptsIn(["สวัสดี", "नमस्ते"]), ["Devanagari", "Thai"]);
 });

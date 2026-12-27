@@ -480,6 +480,28 @@ test("a short page with a field for a password is no door where it gives what a 
   }
 });
 
+test("a login that a style sheet of the page hides is not told, whether the sheet stands in the page or beside it", async (t) => {
+  const page = (head) => html(`<head>${head}</head><div class="login">${LOGIN}</div><h2>Lanternfish One</h2>`);
+  const { paths } = await site(t, {
+    "/inside": page("<style>.login{display:none}</style>"), "/beside": page('<link rel="stylesheet" href="/shop.css">'),
+    "/shop.css": file(".login{display:none}", "text/css"), "/shown": page('<link rel="stylesheet" href="/gone.css"><style>.login{color:red}</style>'),
+    "/show.css": file(".login{visibility:visible}", "text/css"), "/later": page('<style>.login{visibility:hidden}</style><link rel="stylesheet" href="/show.css">'),
+    "/before": page('<link rel="stylesheet" href="/show.css"><style>.login{visibility:hidden}</style>'),
+    "/without": html(`<link rel="stylesheet" href="/shop.css">${WORDS}`),
+  });
+  for (const name of ["inside", "beside", "before"]) {
+    const found = await check(`http://lanternfish.example/${name}`);
+    assert.deepEqual([found.toFix, found.measured], [[], []], name);
+  }
+  // Of a <style> and a sheet the page names the later one counts, as where a page hides itself until its sheet is there.
+  for (const name of ["shown", "later"])
+    assert.match((await check(`http://lanternfish.example/${name}`)).toFix[0], /^the page asks for a password and gives nothing else/, name);
+  // Without such a field no style sheet is asked for.
+  const before = paths().length;
+  await check("http://lanternfish.example/without");
+  assert.deepEqual(paths().slice(before), ["lanternfish.example/without"]);
+});
+
 // What a check says and writes, all of it.
 const whole = (found) => [...writtenOf(found).map(({ text }) => text), ...said(found).slice(0, -1), JSON.stringify(answerOf(found, { dir: "x", said: "" }).json)].join("\n");
 

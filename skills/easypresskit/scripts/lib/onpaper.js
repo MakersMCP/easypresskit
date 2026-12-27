@@ -4,10 +4,11 @@
 // of the document with its fonts, the files beside it, the line at the top and the contact.
 
 const { isFlat, logoFor } = require("./arrange");
-const { facesCss, stackOf } = require("./fonts");
+const { facesCss, stacksOnPaper, withSigns } = require("./fonts");
 const { baseOf, isTall, isJapanese, logoMove } = require("./presscss");
 const { logoAlt, ltr, saysName, shortAddress } = require("./markup");
 const { escapeHtml } = require("./inline");
+const { withWholeSigns } = require("./signs");
 
 // Width and height in millimeters.
 const PAPERS = { a4: [210, 297], letter: [215.9, 279.4] };
@@ -16,10 +17,10 @@ const paperLogo = (k) => logoFor(k.logos, "#ffffff");
 // Its file on paper: a drawing that is slow there goes as the PNG drawn of it (logos.js).
 const paperFile = ({ drawn, bytes, ext }) => (drawn ? { bytes: drawn, ext: "png" } : { bytes, ext });
 
-// The family stacks of headings and body. Arabic goes to the computer's font first where the
-// given one has none, as single letters of another font would stand in the middle of its words.
-const headStack = (k) => stackOf(k.printFonts.head, k.lang, { whole: k.isWholeOnPaper });
-const bodyStack = (k) => stackOf(k.printFonts.body, k.lang, { systemFirst: k.rtl && !k.arabicBody, whole: k.isWholeOnPaper });
+// The family stacks of headings and body.
+const stacksOf = (k) => stacksOnPaper(k.printFonts, k.lang, { rtl: k.rtl, arabicBody: k.arabicBody, whole: k.isWholeOnPaper });
+const headStack = (k) => withSigns(stacksOf(k).head, k.signs);
+const bodyStack = (k) => withSigns(stacksOf(k).body, k.signs);
 const headWeight = (k) => (k.printFonts.head ? k.printFonts.head.weight : 700);
 
 // The files beside such a page, by the names it has for them.
@@ -39,7 +40,7 @@ function paperFiles(k, { picture = false } = {}) {
 function paperDocument(k, { title, css, body }) {
   return [
     "<!doctype html>", `<html lang="${escapeHtml(k.lang)}" dir="${k.rtl ? "rtl" : "ltr"}">`, "<head>", '<meta charset="utf-8">',
-    `<title>${escapeHtml(title)}</title>`, "<style>", facesCss(k.printFonts, "fonts/"),
+    `<title>${escapeHtml(title)}</title>`, "<style>", facesCss(k.printFonts, "fonts/"), k.signs ? k.signs.css : "",
     `*{box-sizing:border-box;margin:0;padding:0}
 a{color:inherit}
 bdi{unicode-bidi:isolate}
@@ -50,7 +51,7 @@ h1{font-family:${headStack(k)};font-weight:${headWeight(k)}}
 .top{display:flex;justify-content:space-between;align-items:center;color:${k.theme.paper.soft}}
 .top>:last-child,.whole{overflow-wrap:break-word}
 .top img{object-fit:contain;object-position:${k.rtl ? "right" : "left"};display:block}`,
-    css, "</style>", "</head>", "<body>", body, "</body>", "</html>", "",
+    css, "</style>", "</head>", "<body>", withWholeSigns(body), "</body>", "</html>", "",
   ].join("\n");
 }
 

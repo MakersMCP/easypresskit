@@ -13,6 +13,7 @@
 // It runs in a thread of its own (worker.js) and gives plain data.
 
 const { textOf } = require("./htmlsigns");
+const { hiderOf, screensOf } = require("./hides");
 const { oneLine } = require("./text");
 
 // Elements that begin a line of their own and end the one before.
@@ -39,8 +40,8 @@ const HOLDS_HTML = new Set(["foreignobject", "desc", "title"]);
 
 // The attributes anybody here asks for. No other one is kept.
 const KEPT = new Set(
-  ("alt aria-label class data-cfemail data-original data-src data-srcset data-lazy-src download height hidden href lang open src " +
-    "srcset style type width").split(" "),
+  ("alt aria-label class data-cfemail data-original data-src data-srcset data-lazy-src download height hidden href id lang media open " +
+    "rel src srcset style type width").split(" "),
 );
 
 // Elements that end with their own end tag alone, so what is hidden with one of them is known.
@@ -54,6 +55,9 @@ const ADDRESS_MOST = 4096;
 const SET_MOST = 65536;
 const WORDS_MOST = 300; // of a link
 const LINKS_MOST = 20_000;
+// Of the style sheets a page names, and the most letters together of those that stand in it.
+const SHEETS_MOST = 8;
+const STYLES_MOST = 1_000_000;
 // The most letters of all addresses of a page together. A page may name a long address by which
 // each of its links goes, and 40,000 of them made whole took 755 MB.
 const ADDRESSES_MOST = 4_000_000;
@@ -246,11 +250,17 @@ function largestOf(set) {
 //   inlineSvg     how many drawings stand in the page itself
 //   paths         how many paths of a computer its code holds
 //   over          whether it has more links than are kept, or longer ones together
-function readPage(html, base = "") {
+//   sheets        its style sheets but for those of paper, [{ href, text, media }] in their order:
+//                 the whole address of one it names, or the text of one that stands in it
+//
+// `sheets` holds the style sheets it is read by, [{ text, media }]. Without them only what an
+// element says of itself hides a field, so a page with one is read once more with them (rules.js).
+function readPage(html, base = "", { sheets = [] } = {}) {
   // Elements without an end, by name: from the second look on they are no such element.
   const endless = new Set();
+  const isHiddenBySheet = hiderOf(sheets);
   for (;;) {
-    const page = walk(html, base, endless);
+    const page = walk(html, base, endless, isHiddenBySheet);
     if (!page.unended || endless.has(page.unended)) return finished(page, html, base);
     // An element whose inside is passed over and that has no end would swallow the rest
     // of the page. It is read once more with that element's words, once for each name.
@@ -258,14 +268,14 @@ function readPage(html, base = "") {
   }
 }
 
-function walk(html, base, endless) {
+function walk(html, base, endless, isHiddenBySheet) {
   const words = writer();
   const page = {
     title: "", lang: "", links: [], pictures: [], media: [], cf: false, password: false, forms: [], scripts: 0, inlineSvg: 0, base: "",
-    over: false,
+    over: false, sheets: [],
   };
   const state = { page, words, html, endless, link: null, passing: null, depth: 0, holds: 0, pre: 0, afterBox: false, at: 0,
-    hidden: null, form: null };
+    hidden: null, form: null, isHiddenBySheet, room: { sheets: SHEETS_MOST, styles: STYLES_MOST } };
   while (state.at < html.length) {
     const next = html.indexOf("<", state.at);
     const stop = next < 0 ? html.length : next;
@@ -322,6 +332,7 @@ function opens(state, tag) {
     if (name === "iframe") media(page, name, attributes);
     const end = rawEnd(state.html, name, tag.end);
     state.at = end < 0 ? state.html.length : end;
+    if (name === "style") style(state, attributes, tag.end);
     return;
   }
   if (PASSED.has(name) && !endless.has(name) && !(tag.closed && name === "svg")) {
@@ -332,6 +343,7 @@ function opens(state, tag) {
   }
   if (name === "title") return title(state);
   if (name === "html") page.lang ||= (/^[\w-]{1,35}$/.exec((attributes.get("lang") || "").trim()) || [""])[0];
+  if (name === "link") sheet(state, attributes);
   if (name === "base") page.base ||= attributes.get("href") || "";
   if (attributes.has("data-cfemail") || /__cf_email__/.test(attributes.get("class") || "")) page.cf = true;
   hides(state, tag);
@@ -367,8 +379,8 @@ function closes(state, tag) {
 
 // ─── a field for a password ───────────────────────────────────────────────
 
-// Hidden by what the element itself says: many a shop has its login on every page and shows it
-// once it is asked for. What a style sheet hides is not known here.
+// Hidden by what the element itself says or by a style sheet of the page (hides.js): many a shop
+// has its login on every page and shows it once it is asked for.
 const HIDES = /(?:^|;)\s{0,9}(?:display\s{0,9}:\s{0,9}none|visibility\s{0,9}:\s{0,9}hidden)/i;
 const isHidden = ({ name, attributes }) =>
   attributes.has("hidden") || HIDES.test((attributes.get("style") || "").slice(0, 2000)) || (name === "dialog" && !attributes.has("open"));
@@ -377,14 +389,31 @@ const isHidden = ({ name, attributes }) =>
 function hides(state, tag) {
   const { hidden } = state;
   if (hidden) hidden.depth += Number(hidden.name === tag.name);
-  else if (HOLDERS.has(tag.name) && isHidden(tag)) state.hidden = { name: tag.name, depth: 1 };
+  else if (HOLDERS.has(tag.name) && (isHidden(tag) || state.isHiddenBySheet(tag))) state.hidden = { name: tag.name, depth: 1 };
 }
 
 function asksForPassword(state, attributes) {
   if (!/^\s{0,9}password\s{0,9}$/i.test(attributes.get("type") || "")) return;
-  if (state.hidden || isHidden({ name: "input", attributes })) return;
+  const field = { name: "input", attributes };
+  if (state.hidden || isHidden(field) || state.isHiddenBySheet(field)) return;
   state.page.password = true;
   if (state.form) state.form.asks = true;
+}
+
+// A style sheet that stands in the page, up to state.at, and one the page names. Those of paper
+// say nothing of a screen.
+function style({ page, room, html, at }, attributes, from) {
+  const media = attributes.get("media") || "";
+  const text = html.slice(from, Math.min(at, from + room.styles));
+  if (!text.trim() || screensOf(media) === "none") return;
+  room.styles -= text.length;
+  page.sheets.push({ href: "", text, media });
+}
+function sheet({ page, room }, attributes) {
+  const kinds = (attributes.get("rel") || "").toLowerCase().split(/\s+/);
+  const [href, media] = ["href", "media"].map((name) => attributes.get(name) || "");
+  if (!href || !kinds.includes("stylesheet") || kinds.includes("alternate") || screensOf(media) === "none") return;
+  if (room.sheets-- > 0) page.sheets.push({ href, text: "", media });
 }
 
 function closeForm(state) {
@@ -504,6 +533,7 @@ function finished({ unended, base: named, ...page }, html, base) {
   page.links = kept(page.links, ({ raw }) => ({ href: whole(raw) }));
   page.pictures = kept(page.pictures, ({ src, set, inLink }) => ({ src: whole(src), set: whole(set), inLink: whole(inLink) }));
   page.media = kept(page.media, ({ src, set }) => ({ src: whole(src), set: whole(set) }));
+  page.sheets = page.sheets.map((one) => ({ ...one, href: whole(one.href) })).filter(({ href, text }) => href || text);
   return { ...page, paths: pathsIn(html) };
 }
 

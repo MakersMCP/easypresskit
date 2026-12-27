@@ -207,6 +207,17 @@ test("a credit, a fact, a person and an hour are parted by each language's own s
     for (const words of [credit, fact, person]) assert.ok(about.includes(words), `${tag}: ${words}\n${about}`);
     assert.ok(page.includes(credit), `${tag}: ${credit}`);
   }
+  // One that brings its own word in other letters than the page's is one piece, in its own order.
+  const drawnAs = (credit) => pageOf({ ...sample("lanternfish"), lang: "ar", rtl: true, words: pageWords("ar").words,
+    pictures: [{ ...sample("lanternfish").pictures[0], caption: "\u0635\u0648\u0631", credit }] });
+  for (const credit of ["Photo: Can", "Photo: Can Yılmaz, Studio Nord", "\u00a9 2027 Can Yılmaz"])
+    assert.ok(drawnAs(credit).includes(`. <bdi dir="ltr">${credit}</bdi>`), credit);
+  // So is one before which the kit sets such a word, as it has none in Hebrew.
+  const hebrew = pageOf({ ...sample("lanternfish"), lang: "he", rtl: true,
+    pictures: [{ ...sample("lanternfish").pictures[0], caption: "\u05d0", credit: "Can Yılmaz, Studio Nord" }] });
+  assert.ok(hebrew.includes('<bdi dir="ltr">Picture: Can Yılmaz, Studio Nord</bdi>'));
+  assert.ok(drawnAs("Can Yılmaz").includes('\u062a\u0635\u0648\u064a\u0631: <bdi dir="ltr">Can Yılmaz</bdi>'));
+  assert.ok(drawnAs("\u062a\u0635\u0648\u064a\u0631: Can Yılmaz").includes('\u062a\u0635\u0648\u064a\u0631: <bdi dir="ltr">Can Yılmaz</bdi>'));
   const utc = (tag) => placeEmbargo({ day: "2027-02-01", time: "01:00", zone: "Asia/Tokyo" },
     { now: Date.UTC(2026, 11, 24), language: { tag }, words: pageWords(tag).words }).embargo.line;
   assert.match(utc("ja"), /2027年1月31日 16:00 UTC/);

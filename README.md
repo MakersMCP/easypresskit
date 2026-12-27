@@ -70,13 +70,13 @@ npx easypresskit@latest --check https://lanternfish.example/press
 
 It says which files do not answer, which files are linked at an address nobody outside can open, which links hold a user name or a password, which photos say where they were taken, whether the page asks for a password and gives nothing else a writer looks for, which logos there are, and which of the things writers look for it did not find by its rules. Where the address leads on to another page, the first lines name both. The page's words are saved as `page.md`, without the user name and the password of an address that stands in them. It needs no browser and looks at no film. It ends with 1 where something is to be fixed, or where the page was read only in part.
 
-It asks the site for the page you name, for the press page if that is a home page with a link to one, and for the first 64 KB of up to 60 files the page links to or shows, of a ZIP the last 64 KB too. It asks for six at once, for 90 seconds at most, and says how many files it did not get to, six of them by name. It calls itself easypresskit with its version and the address of this repository, and sends no cookie. It does not read robots.txt, as it reads one page a person asked for and follows no other link.
+It asks the site for the page you name, for the press page if that is a home page with a link to one, and for the first 64 KB of up to 60 files the page links to or shows, of a ZIP the last 64 KB too. Where the page has a field for a password it asks for up to 8 of its style sheets as well, as one of them may hide the field. It asks for six at once, for 90 seconds at most, and says how many files it did not get to, six of them by name. It calls itself easypresskit with its version and the address of this repository, and sends no cookie. It does not read robots.txt, as it reads one page a person asked for and follows no other link.
 
 ## Requirements
 
 - Node.js 22 or newer.
 - For a kit, Google Chrome 133 or newer, or a Chromium, Edge or Brave of the same age. It is looked for on your PATH and where macOS and Windows install it; `CHROME_PATH` names another one. A check needs none.
-- No API key and no npm dependencies. Making a kit loads nothing from the network and sends nothing; a check loads the page you name, the press page a home page leads to, and the first part of the files there.
+- No API key and no npm dependencies. Making a kit loads nothing from the network and sends nothing; a check loads the page you name, the press page a home page leads to, the first part of the files there and, of a page with a field for a password, its style sheets.
 
 It is tested on Ubuntu 22.04, on Ubuntu 24.04 and on GitHub's ubuntu-latest runner, each with Google Chrome and with Node.js 22 and 24, on every push and before every release, and has run on Ubuntu 26.04 with Google Chrome 155. It is written for macOS and Windows as well: 0.1.0 made kits and read pages on macOS 15 and macOS 26 (arm64) and on Windows Server 2025, once each, on 2026-12-25. Chromium, Edge and Brave have not been tried.
 

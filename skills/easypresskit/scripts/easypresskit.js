@@ -107,7 +107,8 @@ only in part. Needs Node 22 or newer, and for a kit Chrome 133 or newer, or a
 Chromium, Edge or Brave of the same age. Set CHROME_PATH to pick one, as a
 whole path or a name on PATH. Making a kit loads nothing from an address and
 sends nothing. A check loads the page named, the press page a home page leads
-to and the first 64 KB of up to 60 files there, and nothing else.`;
+to, the first 64 KB of up to 60 files there and, where a page has a field for
+a password, its style sheets, and nothing else.`;
 
 // Each option by its flag's name without the two dashes, as the parameters name it
 // too. press.md is the one word of the command line that is no option.

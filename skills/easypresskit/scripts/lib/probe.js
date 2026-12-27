@@ -6,6 +6,8 @@
 
 const { refusal } = require("./faults");
 const { escapeHtml } = require("./inline");
+const { stackOf, stacksOnPaper } = require("./fonts");
+const { signsFor } = require("./signs");
 const { fontsDrawn, standFor } = require("./stand");
 const { arabicIn, clusters } = require("./text");
 
@@ -107,13 +109,14 @@ async function lettersIn(families, letters, probes) {
 }
 
 // Of letters that look like a box those that no font has, as Chrome tells which font drew
-// each: some signs are a box of their own.
+// each: some signs are a box of their own. Each stands in a line of its own: beside a character
+// of no script, as the last one is, Chrome looks for no other font for a sign.
 async function drawnByNone(page, letters) {
   if (!letters.length) return [];
   const spans = `[...${JSON.stringify([...letters, "\u{50005}"])}].map((letter) => ` +
-    `document.body.appendChild(Object.assign(document.createElement("span"), { textContent: letter })))`;
+    `document.body.appendChild(Object.assign(document.createElement("p"), { textContent: letter })))`;
   await page.evaluate(`void ${spans}, document.body.getBoundingClientRect().width`);
-  const fonts = (await fontsDrawn(page, "span")).map((one) => JSON.stringify(one));
+  const fonts = (await fontsDrawn(page, "body > p")).map((one) => JSON.stringify(one));
   return letters.filter((_, at) => fonts[at] === fonts.at(-1));
 }
 
@@ -122,13 +125,14 @@ const AGAIN = "Make the font folder again with easyfontkit";
 const EMOJI = /\p{Emoji_Presentation}/u;
 
 // What the fonts lack for these words, asked in Chrome: { none: ["\u0f00"], missing: { Inter:
-// ["\u015f"] }, arabicBody, stand }: `none` the letters no font of this computer has, `missing` by
+// ["\u015f"] }, arabicBody, stand, signs }: `none` the letters no font of this computer has, `missing` by
 // family those the system's font stands in for, and `arabicBody` whether the body font given
 // has the Arabic letters of the words. A file Chrome cannot read ends the run in words, as
 // its letters would be drawn, and measured, in another font. `css` holds the @font-face rules.
 // `stand` says how the letters of paper come out that the computer's own fonts draw
-// (stand.js): all of them where the kit has no font for paper.
-async function withoutLetters(studio, fonts, words, { css, lang, paper }) {
+// (stand.js): all of them where the kit has no font for paper. `signs` has the faces for those
+// with a stroke, on paper and in page.jpg (signs.js).
+async function withoutLetters(studio, fonts, words, { css, lang, rtl, paper }) {
   const letters = [...new Set(clusters(words))].filter((letter) => !INVISIBLE.test(letter));
   const families = [...new Set([fonts.head, fonts.body].filter(Boolean).map(({ family }) => family))];
   const files = Object.fromEntries([
@@ -151,7 +155,11 @@ async function withoutLetters(studio, fonts, words, { css, lang, paper }) {
     const arabicBody = Boolean(fonts.body) && arabicIn([words]) && !inBody.some((letter) => /\p{Script=Arabic}/u.test(letter));
     const hasOwn = paper.faces.length && paper.head && paper.body;
     const ofPaper = await standFor(page, hasOwn ? [...new Set(missing.flat())] : letters, lang);
-    return { none, missing: Object.fromEntries(lacking), arabicBody, stand: ofPaper };
+    const { whole } = ofPaper;
+    const onPaper = Object.values(stacksOnPaper(paper, lang, { rtl, arabicBody, whole }));
+    const inPicture = [fonts.head, fonts.body].map((font) => stackOf(font, lang, { whole }));
+    const signs = await signsFor(page, [...new Set([...onPaper, ...inPicture])], letters, PROBES.map(([family]) => family));
+    return { none, missing: Object.fromEntries(lacking), arabicBody, stand: ofPaper, signs };
   } finally {
     await page.close();
   }

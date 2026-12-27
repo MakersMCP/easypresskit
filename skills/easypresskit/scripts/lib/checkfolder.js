@@ -9,7 +9,7 @@ const path = require("node:path");
 const { ofFile } = require("./given");
 const { headOf } = require("./head");
 const { zipNames } = require("./zipnames");
-const { readWords, partLine, textOf, MOST: WEB, EMPTY_FILE } = require("./checkweb");
+const { readWords, readWithSheets, partLine, textOf, MOST: WEB, EMPTY_FILE } = require("./checkweb");
 const { NO_HOST, isWeb, isFileLink, addressFault } = require("./pagelinks");
 const { FILE_END } = require("./rules");
 const { nameIn } = require("./keys");
@@ -167,6 +167,14 @@ function outLines({ above, fromTop }) {
   return [...(above ? [line(above, "out of the folder")] : []), ...(fromTop ? [line(fromTop, 'by an address that begins with "/"')] : [])];
 }
 
+// The text of a style sheet of the page that lies in the folder, or "".
+function sheetIn(home, files, address) {
+  const place = placeIn(address);
+  const file = place && files.find((one) => place.names.some((name) => one.normalize("NFC") === name.normalize("NFC")));
+  const ends = file ? endsOf(path.join(home, file), WEB.sheet) : null;
+  return ends && !ends.tail ? ends.head.toString("utf8") : "";
+}
+
 // Files that belong to how a page is made and are nothing anybody takes.
 const MAKES = /\.(?:x?html?|css|m?js|map|json|xml|txt|md|woff2?|ttf|otf|ico|download)$/i;
 
@@ -208,7 +216,9 @@ async function readFolder(given, { log = () => {}, now }) {
   const whole = html.size <= WEB.page;
   // Of a page past the bound the two ends alone are at hand: its beginning is read once more.
   const body = whole ? html.head : ofFile(path.join(home, file), (fd) => bytesAt(fd, 0, WEB.page), { follow: false });
-  const { page, said, ended } = await readWords(textOf({ headers: {}, body }), baseOf(file), { now });
+  const [words, base] = [textOf({ headers: {}, body }), baseOf(file)];
+  const load = (address) => sheetIn(home, found.files, address);
+  const { page, said, ended } = await readWithSheets(await readWords(words, base, { now }), words, base, { now, load });
   const why = [ended ? `its reader was ended after ${WEB.readTime / 1000} s` : "", whole ? "" : `it is larger than ${WEB.page / 1e6} MB`];
   const cut = why.filter(Boolean).join(", and ");
   if (cut) notes.push(partLine(cut));

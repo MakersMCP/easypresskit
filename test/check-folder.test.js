@@ -93,6 +93,15 @@ test("a link nobody outside can follow and one that holds a password are faults 
   assert.doesNotMatch(writtenOf(found).map(({ text }) => text).join("\n"), /planted/);
 });
 
+test("a login that a style sheet in the folder hides is not told", async () => {
+  const page = `<link rel="stylesheet" href="my%20files/shop.css"><form class="login"><input type="password"></form>${WORDS}`;
+  const told = async (css) => (await check(folder({ "index.html": page, "my files/shop.css": css }))).toFix.length;
+  assert.deepEqual([await told(".login{display:none}"), await told(".login{color:red}")], [0, 1]);
+  // One for phones alone hides it on no other screen.
+  const phones = page.replace("<link", '<link media="only screen and (max-width: 768px)"');
+  assert.match((await check(folder({ "index.html": phones, "my files/shop.css": ".login{display:none}" }))).toFix[0], /^the page asks for a password/);
+});
+
 test("a file that a page in a folder points to by a name with a \"?\" in it is told without what stands behind it", async () => {
   const found = await check(folder({ "index.html": `${WORDS}<a href="photo.jpg%3Ftoken=PLANTED%26n=1.jpg">Photo</a>` }));
   assert.deepEqual(found.toFix, ["the page points to `photo.jpg`, which is not in the folder"]);

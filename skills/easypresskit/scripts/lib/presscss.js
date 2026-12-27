@@ -12,7 +12,7 @@
 
 const { arrange, isFlat, logoFor, shapeOf } = require("./arrange");
 const { contrast } = require("./color");
-const { facesCss, stackOf } = require("./fonts");
+const { facesCss, stackOf, withSigns } = require("./fonts");
 const { plain } = require("./inline");
 const { clusters } = require("./text");
 
@@ -33,10 +33,14 @@ const hundredth = (value) => Math.round(value * 100);
 
 // ─── what every page has ──────────────────────────────────────────────────
 
+// The families of `font`, a head or a body, on this page.
+const familiesOf = (font, { lang, whole, shownSigns }) => withSigns(stackOf(font, lang, { whole }), shownSigns);
+
 // A word wider than its place is broken there, and "anywhere" tells a grid so too: by
 // "break-word" a column would grow with it and leave the page.
-const plainCss = ({ theme, fonts, lang, whole }) => {
-  const [head, body] = [stackOf(fonts.head, lang, { whole }), stackOf(fonts.body, lang, { whole })];
+const plainCss = (k) => {
+  const { theme, fonts, lang } = k;
+  const [head, body] = [familiesOf(fonts.head, k), familiesOf(fonts.body, k)];
   const tall = isTall(lang);
   return `
 :root{--ground:${theme.ground};--ink:${theme.ink};--soft:${theme.soft};--line:${theme.line};--mark:${theme.mark};
@@ -123,7 +127,9 @@ const SHARE = 38;
 const TWO = 30;
 const PRINTED = 51; // the width of the type on A4, in rem of the paper
 const isTwoWide = (facts, wide) => 2 * rowWidth(facts) + 3 <= wide;
-const factsCss = ({ theme, fonts, lang, whole, press: { facts } }) => `
+const factsCss = (k) => {
+  const { theme, fonts, lang, press: { facts } } = k;
+  return `
 .facts{container-type:inline-size}
 .tables{display:grid;grid-template-columns:minmax(0,1fr);gap:0 clamp(1.6rem,3.4vw,3rem);align-items:start}
 .few{max-width:${Math.max(40, rowWidth(facts)).toFixed(1)}em}
@@ -146,7 +152,7 @@ th{font-weight:400;color:var(--soft);width:${SHARE}%;padding-inline-end:1.1rem;o
 .take .all>:last-child{margin-bottom:0}
 .n{color:var(--soft);font-size:.94rem;margin-bottom:.2rem}
 blockquote{margin:1.4em 0;padding:0}
-blockquote p{font-family:${stackOf(fonts.head, lang, { whole })};font-size:1.22rem;line-height:${isTall(lang) ? 1.65 : 1.42};margin:0 0 .3em}
+blockquote p{font-family:${familiesOf(fonts.head, k)};font-size:1.22rem;line-height:${isTall(lang) ? 1.65 : 1.42};margin:0 0 .3em}
 blockquote .by{font:inherit;font-size:.97rem}
 #quotes blockquote:first-of-type{margin-top:0}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));gap:1.8rem 2.4rem}
@@ -165,6 +171,7 @@ blockquote .by{font:inherit;font-size:.97rem}
 .swatch{display:grid;place-items:center;padding:2.4rem 1.6rem;border:1px solid var(--line);min-height:9.5rem;background:${theme.light}}
 .swatch.d{background:${theme.deep}}
 .swatch img{max-height:4.4rem;max-width:min(17rem,100%);width:auto}`;
+};
 
 // The plates of the logos fill their part to its end: three in a row, and what is left over
 // two by two, or one with the width of both. Where a row of three would draw a logo that is
@@ -381,7 +388,7 @@ h2{font-size:13pt!important;margin:0 0 2mm!important}
 .lead{font-size:13pt!important}
 }`;
 
-// press.css of the page `k` (contract 7). `k.whole` is for page.jpg alone (packkit.js).
+// press.css of the page `k` (contract 7). `k.whole` and `k.shownSigns` are for page.jpg alone (packkit.js).
 function cssOf(k) {
   const arranged = arrange(k.pictures);
   const parts = [
@@ -389,7 +396,8 @@ function cssOf(k) {
     ARRANGEMENTS[arranged.layout], isTall(k.lang) ? "\nh1,.said,.release h3{letter-spacing:0;line-height:1.4}" : "",
     letterCss(k), paperCss(k),
   ];
-  return `${facesCss(k.fonts, "fonts/")}${parts.join("")}\n`.trimStart();
+  const signs = k.shownSigns ? `\n${k.shownSigns.css}` : "";
+  return `${facesCss(k.fonts, "fonts/")}${signs}${parts.join("")}\n`.trimStart();
 }
 
 module.exports = { cssOf, rowWidth, logoMove, baseOf, isTall, isJapanese, isFlat, widthOfLetter };

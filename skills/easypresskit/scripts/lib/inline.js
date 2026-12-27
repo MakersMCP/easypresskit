@@ -12,6 +12,8 @@
 //   { k: "b", in }       heavier, with the pieces inside
 //   { k: "i", in }       slanted, with the pieces inside
 
+const { FROM_THE_RIGHT } = require("./text");
+
 const DEEPEST = 3;
 // The longest address the walk looks for the end of.
 const LONGEST = 2048;
@@ -299,8 +301,8 @@ const hold = (text) =>
 const tie = (text) => String(text).replace(/(?<=\S) (?=[:;!?»](?:\s|$|\p{P}))/gu, "\u00a0").replace(/« /g, "«\u00a0");
 
 // A name in Latin letters inside words written from the right keeps its own direction, all of
-// it: "Marlow & Reed" in two pieces would stand there as "Reed & Marlow". A code like "LF-1"
-// never breaks at its dash.
+// it: "Marlow & Reed" in two pieces would stand there as "Reed & Marlow", and "Photo: Ada" as
+// "Ada :Photo". A code like "LF-1" never breaks at its dash.
 const OF_NAME = "\\p{Script=Latin}\\p{Mn}";
 // So does a number with its unit behind it, "128 GB", "72 x 58 mm" and "-5 °C": the space
 // between them would else part it, and the unit stand before the number. "in" with a
@@ -321,10 +323,16 @@ const MEASURED =
   `(?<![\\p{L}\\p{Mn}\\p{N}_&;#@./,-]|${DIGIT}[:'\u2019٫٬\u2013\u2212\u00d7]|${LEAD}${THREE})[-+\u2212±]?` +
   `${NUMBER}(?:${GAP}?[x×\u2013-]${GAP}?${NUMBER}){0,3}${GAP}?` +
   `(?:°(?=[CF](?![\\p{L}\\p{Nd}]))|(?=(?:${UNIT})(?![\\p{L}\\p{Nd}])))`;
+// Behind the colon of a Latin word its value: another one, "USB: Type-C", or a number up to the next
+// comma or the end, "LCD: 5.5 mm". A number with a word of the page's writing behind it stays with
+// that word instead, as it can be its unit.
+const VALUE_ENDS = `[ \u00a0]*(?:[,\u060c;\u061b!?\u061f()](?!\\d)|\\.(?!\\S)|$)|(?<=\\p{Script=Latin})[ \u00a0]+(?=${FROM_THE_RIGHT})`;
+const VALUE = `(?=\\p{Script=Latin})|(?=[-+\u2212±]?\\d)(?:(?!${FROM_THE_RIGHT})[^]){1,60}?(?<!\\s)(?=${VALUE_ENDS})`;
 const LATIN = new RegExp(
   `(?:${MEASURED}(?:[mkMG]?[\u03a9\u2126]|[\u00b5\u03bc]?\\p{Script=Latin})|(?<![${OF_NAME}\\w&;#@./])\\p{Script=Latin})` +
     `[${OF_NAME}0-9]*` +
-    `(?:(?:[ .\u00a0'\u2019-]+|[ \u00a0]?[&+/\u00d7][ \u00a0]?)[${OF_NAME}0-9]+)*(?:(?<=[ .][A-Z])\\.|[+#]{1,2}|[²³])?(?![${OF_NAME}\\w@])`,
+    `(?:(?:(?:[ .\u00a0'\u2019-]+|[ \u00a0]?[&+/\u00d7][ \u00a0]?)[${OF_NAME}0-9]|[ \u00a0]?: (?:${VALUE}))[${OF_NAME}0-9]*)*` +
+    `(?:(?<=[ .][A-Z])\\.|[+#]{1,2}|[²³])?(?![${OF_NAME}\\w@])`,
   "gu",
 );
 const CODE = /(?<![\w&;#-])([A-Z]{1,4}-\d{1,4})(?![\w-])/g;
@@ -353,7 +361,9 @@ function html(given, options = {}) {
       if (piece.k === "i") return `<em>${html(piece.in, options)}</em>`;
       const to = escapeHtml(piece.to);
       if (/^mailto:/i.test(piece.to)) return `<!--email_off--><a href="${to}">${escapeHtml(piece.t)}</a><!--/email_off-->`;
-      return `<a href="${to}">${words(piece.t, options)}</a>`;
+      // An address written out is one piece, as its signs would change places.
+      const isAddress = options.rtl && piece.t === piece.to;
+      return `<a href="${to}">${isAddress ? `<bdi dir="ltr">${to}</bdi>` : words(piece.t, options)}</a>`;
     })
     .join("");
 }

@@ -29,7 +29,7 @@ const { answerOf } = require("./report");
 const { dayWords } = require("./days");
 const { wordsOf } = require("./pressmd");
 const { plain } = require("./inline");
-const { arabicIn, clusters, count, list, size, short } = require("./text");
+const { arabicIn, chineseTag, clusters, count, list, size, short } = require("./text");
 
 // ─── 1. the files ─────────────────────────────────────────────────────────
 
@@ -70,19 +70,26 @@ async function findLetters(job) {
   const lines = linesOf(job);
   const all = lines.map(({ text }) => text).join("\n");
   const { page, paper, notes } = fontsFor(job.fonts, { words: all, arabic: arabicIn([all]) });
-  const { none, missing, arabicBody, stand } = await withoutLetters(job.studio, page, all, { lang: job.language.tag, paper });
+  const lang = chineseTag(job.language.tag, [all]);
+  const { none, missing, arabicBody, stand, signs } = await withoutLetters(job.studio, page, all, { lang, rtl: job.rtl, paper });
   if (none.length) throw stopAt([withoutFont(none, lines)]);
   const named = page.faces.map((face) => ({ ...face, file: `${job.prefix}${face.file}` }));
-  Object.assign(job, { pageFonts: { ...page, faces: named }, paperFonts: paper, arabicBody, isWholeOnPaper: stand.whole });
+  Object.assign(job, { pageLang: lang, pageFonts: { ...page, faces: named }, paperFonts: paper, arabicBody });
+  Object.assign(job, { isWholeOnPaper: stand.whole, signs });
   job.notes.push(...notes);
   for (const [family, letters] of Object.entries(missing))
     job.notes.push(note("files", `${family} has no ${lettersOf(letters)}; there the system's font stands in.`));
   if (stand.beside.length) job.notes.push(note("first", accentsBeside(stand.beside)));
+  if (signs.apart.length) job.notes.push(note("first", strokesBeside(signs.apart)));
 }
 
 const accentsBeside = (letters) =>
   `In the PDFs and in page.jpg the font of this computer sets the accent of ${lettersOf(letters)} beside the letter. ` +
   'Give "fonts", a folder easyfontkit made of a family with these letters.';
+// Here it can be a font of "fonts" that sets it so.
+const strokesBeside = (signs) =>
+  `In the PDFs and in page.jpg the stroke of ${lettersOf(signs)} stands beside the sign, as no font here has it in one piece. ` +
+  'Give "fonts", a folder easyfontkit made of a family that has it so.';
 
 const LETTERS_MOST = 8;
 const lettersOf = (letters) => {
@@ -100,7 +107,7 @@ function withoutFont(letters, lines) {
 
 // What all pages are made from (contract, look.js).
 function lookOf(job) {
-  const { call, press, release, language, words, rtl, theme, asOf, running, brand, prefix, root } = job;
+  const { call, press, release, pageLang, words, rtl, theme, asOf, running, brand, prefix, root } = job;
   // Without a name of its own a file is press-kit.zip, not press-press-kit.zip.
   const begin = root === "press" ? prefix : `${prefix}${root}-`;
   const files = {
@@ -109,9 +116,9 @@ function lookOf(job) {
     releaseText: release ? `${begin}press-release.txt` : "",
   };
   return {
-    press, release, lang: language.tag, words, rtl, theme, fonts: job.pageFonts, printFonts: job.paperFonts, pictures: job.pictures,
+    press, release, lang: pageLang, words, rtl, theme, fonts: job.pageFonts, printFonts: job.paperFonts, pictures: job.pictures,
     portraits: job.portraits, logos: job.logos, film: job.film, embargo: running, page: call.page || "",
-    paper: call.paper, asOf, arabicBody: job.arabicBody, isWholeOnPaper: job.isWholeOnPaper, brandName: brand.name, files,
+    paper: call.paper, asOf, arabicBody: job.arabicBody, isWholeOnPaper: job.isWholeOnPaper, signs: job.signs, brandName: brand.name, files,
   };
 }
 

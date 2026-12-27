@@ -11,10 +11,11 @@ const test = require("node:test");
 const { spawnSync } = require("node:child_process");
 const { dir, LIB, WITHOUT_CHROME } = require("./helpers");
 const { within } = require("./chrome-helpers");
-const { TTF } = require("./made-fonts");
+const { TTF, blank, fontOf, names, tables } = require("./made-fonts");
 const { PHOTO, material, make, well, lineWith, everyFile } = require("./whole");
 const { studio } = require(path.join(LIB, "chrome"));
-const { stackOf, withoutLetters } = require(path.join(LIB, "fonts"));
+const { stackOf, withSigns, withoutLetters } = require(path.join(LIB, "fonts"));
+const { fontsDrawn } = require(path.join(LIB, "stand"));
 
 // A computer that has only the fonts of these families, the first one before all others: the
 // path of its fontconfig file, or null where a family is not here.
@@ -23,7 +24,7 @@ function computerWith(name, ...families) {
   fs.mkdirSync(path.join(at, "fonts"), { recursive: true });
   for (const family of families) {
     for (const weight of ["regular", "bold"]) {
-      const { stdout } = spawnSync("fc-list", [`${family}:${weight}`, "file", "family"], { encoding: "utf8" });
+      const { stdout } = spawnSync("fc-list", [`${family}:${weight}:slant=0:width=100`, "file", "family"], { encoding: "utf8" });
       // Of a family with one name alone, and of one in a collection whichever name it has there.
       const found = String(stdout || "").split("\n").map((line) => line.split(": "));
       const file = found.find(([, names]) => names && names.split(",").includes(family));
@@ -32,11 +33,15 @@ function computerWith(name, ...families) {
       if (!fs.existsSync(link)) fs.symlinkSync(file[0], link);
     }
   }
+  return confOf(at, families[0]);
+}
+// The fontconfig file of the fonts in `at`, the family `first` before all others.
+function confOf(at, first) {
   const conf = path.join(at, "fonts.conf");
   fs.writeFileSync(conf, `<?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
 <fontconfig><dir>${at}/fonts</dir><cachedir>${at}/cache</cachedir>
-<match target="pattern"><edit name="family" mode="append_last" binding="strong"><string>${families[0]}</string></edit></match>
+<match target="pattern"><edit name="family" mode="append_last" binding="strong"><string>${first}</string></edit></match>
 </fontconfig>
 `);
   return conf;
@@ -138,16 +143,17 @@ for (const [name, files, lang] of [["a Turkish", TURKISH, "tr"], ["a Polish", PO
 }
 
 const NO_FONTS = { faces: [], head: null, body: null };
-async function standOn(conf, words, { fonts = NO_FONTS, ...more } = {}) {
+async function askedOn(conf, words, { fonts = NO_FONTS, ...more } = {}) {
   return within({ FONTCONFIG_FILE: conf }, async () => {
     const browser = await studio();
     try {
-      return (await withoutLetters(browser, fonts, words, more)).stand;
+      return await withoutLetters(browser, fonts, words, more);
     } finally {
       await browser.close();
     }
   });
 }
+const standOn = async (...given) => (await askedOn(...given)).stand;
 
 test("the computer's first font stays where it has all letters, and a font of the kit is asked for those it lacks alone", chrome, async () => {
   const both = computerWith("both", JAPANESE, WITH_ALL);
@@ -156,6 +162,8 @@ test("the computer's first font stays where it has all letters, and a font of th
   assert.deepEqual(await standOn(only, "Źródło Ćmy, İğde Şerbeti"), first);
   assert.deepEqual(await standOn(both, "\u4e8c\u3064\u306e\u706f", { lang: "ja" }), first);
   assert.deepEqual(await standOn(both, "İğde Şerbeti"), { whole: true, beside: [] });
+  // Signs no word is spelled with, which the first font leaves to another, set nothing in one more.
+  assert.deepEqual(await standOn(computerWith("latin first", WITH_ALL, JAPANESE), "Tidewell Ⅳ, Ａ, 5 ㎏"), first);
   const marlin = { family: "Marlin", weight: 700 };
   const face = { family: "Marlin", bytes: TTF, format: "truetype", ext: "ttf", mime: "font/ttf", file: "a.ttf", weight: [400], range: [], css: "" };
   const fonts = { faces: [face], head: marlin, body: marlin };
@@ -175,6 +183,107 @@ test("where no font of the computer sets the accents over their letters, that is
       'Give "fonts", a folder easyfontkit made of a family with these letters.',
   ]);
   assert.ok(run.out.indexOf("Read these first") < run.out.indexOf("the accent of"));
+});
+
+// ─── signs with a stroke ──────────────────────────────────────────────────
+
+const NOTO = "Noto Sans";
+const DEJAVU = "DejaVu Sans";
+const signsHere = {
+  skip: WITHOUT_CHROME || (!(computerWith("signs", NOTO, DEJAVU) && computerWith("no signs", NOTO)) && "the two fonts are not here"),
+  timeout: 240_000,
+};
+const [withSignsHere, withoutSigns] = ["signs", "no signs"].map((name) => path.join(dir, name, "fonts.conf"));
+const fontsIn = (css) => [...css.matchAll(/local\("([^"]+)"\);font-weight:(\d+);unicode-range:([^}]+)/g)].map(([, ...told]) => told.join(" "));
+
+test("a sign with a stroke is drawn in one piece by a font that has it so, also between a kit's own letters, and the words keep their font",
+  signsHere, async () => {
+    const { signs } = await askedOn(withSignsHere, "Busy ≠ done, 3 ≯ 5, Ⅳ");
+    assert.deepEqual(fontsIn(signs.css), [
+      "DejaVuSans 400 U+2260", "DejaVuSans-Bold 700 U+2260", "DejaVuSans 400 U+226f,U+226e", "DejaVuSans-Bold 700 U+226f,U+226e",
+    ]);
+    assert.equal(withSigns(stackOf(null, "en"), signs), `"easypresskit sign 2260 1","easypresskit sign 226f 1",${stackOf(null, "en")}`);
+    assert.deepEqual(signs.apart, []);
+    // A font of the caller's that sets the stroke beside the sign, under another name.
+    const files = path.join(dir, "no signs", "fonts");
+    const bytes = fs.readFileSync(path.join(files, fs.readdirSync(files).find((name) => !/bold/i.test(name))));
+    const marlin = { family: "Marlin", weight: 400 };
+    const face = { family: "Marlin", bytes, format: "truetype", ext: "ttf", mime: "font/ttf", file: "a.ttf", weight: [400], range: [], css: "" };
+    const own = (await askedOn(withSignsHere, "Busy ≠ done", { fonts: { faces: [face], head: marlin, body: marlin } })).signs;
+    assert.deepEqual(Object.keys(own.names), [stackOf(marlin, "en")]);
+    assert.ok(fontsIn(own.css).includes("DejaVuSans 400 U+2260"), own.css);
+    // One that has it whole keeps it, and words with no such sign ask for nothing.
+    assert.deepEqual((await askedOn(only, "Busy, done")).signs, { css: "", names: {}, apart: [] });
+    assert.equal((await askedOn(computerWith("dejavu", DEJAVU), "Busy ≠ done")).signs.css, "");
+  });
+
+const LIBERATION = "Liberation Sans";
+test("two signs in one line are both drawn whole where a font with a bold face has the one and a font without has the other",
+  { ...signsHere, skip: signsHere.skip || (!computerWith("two", NOTO, LIBERATION) && "Liberation Sans is not here") }, async () => {
+    // Liberation Sans has ≠ and no ≯. The regular DejaVu Sans, which has both, is there as the font Windows has for signs.
+    const conf = computerWith("two", NOTO, LIBERATION);
+    const files = path.join(dir, "signs", "fonts");
+    const dejavu = fs.readFileSync(path.join(files, fs.readdirSync(files).find((name) => /dejavu/i.test(name) && !/bold/i.test(name))));
+    const body = names([[1, "Segoe UI Symbol"], [2, "Regular"], [4, "Segoe UI Symbol"], [6, "SegoeUISymbol"]]);
+    const symbol = fontOf(tables(dejavu).map((one) => (one.tag === "name" ? { ...one, body } : one)));
+    fs.writeFileSync(path.join(path.dirname(conf), "fonts", "symbol.ttf"), symbol);
+    const { signs } = await askedOn(conf, "Two ≠ one ≯ three");
+    const lines = await within({ FONTCONFIG_FILE: conf }, async () => {
+      const browser = await studio();
+      try {
+        const styles = `${signs.css} p{font-family:${withSigns(stackOf(null, "en"), signs)}}`;
+        const page = await browser.openPage(
+          `<!doctype html><meta charset="utf-8"><style>${styles}</style><p style="font-weight:400">≠≯</p><p style="font-weight:700">≠≯</p>`,
+          { width: 800, height: 600, files: {} },
+        );
+        await page.evaluate("document.body.getBoundingClientRect().width");
+        return await fontsDrawn(page, "p");
+      } finally {
+        await browser.close();
+      }
+    });
+    const drawn = lines.map((fonts) => fonts.map(({ postScriptName, glyphCount }) => `${postScriptName} ${glyphCount}`).sort());
+    assert.deepEqual(drawn, [["LiberationSans 1", "SegoeUISymbol 1"], ["LiberationSans-Bold 1", "SegoeUISymbol 1"]]);
+  });
+
+test("a ≠ is whole on paper and in page.jpg, the page asks for no other font, and where no font has it that is told", signsHere, async () => {
+  const words = {
+    "press.md": "# Busy ≠ done\n\nA board for shifts, 3 ≯ 5.\n\n## Press contact\n\nAda Lind, ada@hopla.example\n\n## Facts\n\n- Rule: Busy ≠ done\n",
+    "release.md": "Utrecht, 1 February 2027\n\n# Busy ≠ done\n\nA board for shifts, 3 ≯ 5.\n",
+  };
+  // As text copied out of a PDF can have it, "=" and the stroke by themselves, but in the title, which the PDF keeps as it was given.
+  const inParts = (text) => text.replace(/^[^#\n].*/gm, (line) => line.replaceAll("≠", "=\u0338").replaceAll("≯", ">\u0338"));
+  const parted = Object.fromEntries(Object.entries(words).map(([name, text]) => [name, inParts(text)]));
+  const [mended, inTwo, beside] = [
+    ["mended", withSignsHere, words], ["in-two", withSignsHere, parted], ["beside", withoutSigns, words],
+  ].map(([out, conf, texts]) => {
+    const at = material(`busy ${out}`, texts);
+    const run = well(make(at, { release: "release.md", lang: "en", out }, { env: { FONTCONFIG_FILE: conf } }));
+    return { files: everyFile(run.kit), told: lineWith(run.out, "the stroke of") };
+  });
+  const papers = Object.keys(mended.files).filter((file) => file.endsWith(".pdf"));
+  assert.equal(papers.length, 2);
+  for (const file of papers) {
+    assert.match(mended.files[file].toString("latin1"), /DejaVuSans/, file);
+    assert.doesNotMatch(beside.files[file].toString("latin1"), /DejaVuSans/, file);
+  }
+  assert.ok(await differing(mended.files["page.jpg"], beside.files["page.jpg"]) !== 0);
+  assert.ok(mended.files["press/press.css"].equals(beside.files["press/press.css"]));
+  assert.equal(await differing(inTwo.files["page.jpg"], mended.files["page.jpg"]), 0);
+  for (const file of papers) assert.ok(inTwo.files[file].equals(mended.files[file]), file);
+  assert.deepEqual([mended.told, inTwo.told, beside.told], [[], [], [
+    'In the PDFs and in page.jpg the stroke of "≠" and "≯" stands beside the sign, as no font here has it in one piece. ' +
+      'Give "fonts", a folder easyfontkit made of a family that has it so.',
+  ]]);
+});
+
+test("a sign that looks like the box of the first font, and that another font has, is not refused", chrome, async () => {
+  const at = path.join(dir, "blank");
+  fs.mkdirSync(path.join(at, "fonts"), { recursive: true });
+  fs.writeFileSync(path.join(at, "fonts", "one.ttf"), blank("Blank One"));
+  fs.writeFileSync(path.join(at, "fonts", "two.ttf"), blank("Blank Two", "⌘"));
+  assert.deepEqual((await askedOn(confOf(at, "Blank One"), "⌘")).none, []);
+  assert.deepEqual((await askedOn(confOf(at, "Blank One"), "⌥")).none, ["⌥"]);
 });
 
 test("the families with every accent stand behind the kit's own font, before those of a language, and behind those for Arabic and Hebrew", () => {

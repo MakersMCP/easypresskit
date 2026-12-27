@@ -89,7 +89,7 @@ test("a number is public here where it is by the ranges the kit holds a connecti
 test("100,000 bytes of any one sign are read in well under a second", { timeout: 180_000 }, () => {
   inline("a");
   for (const sign of ["*", "**a", "[", "[a](", "[a](x", "<", "<https://", "a@", "@",
-    "https://a", "https://.", "https://)", "https://'", "_", "* ", " *", "]", "(", "a.b@c.", "1", "1.", "1 ", "1 x ", "1-", "1 G"]) {
+    "https://a", "a: 1", "a: 1 ", "https://.", "https://)", "https://'", "_", "* ", " *", "]", "(", "a.b@c.", "1", "1.", "1 ", "1 x ", "1-", "1 G"]) {
     const text = sign.repeat(Math.floor(100_000 / sign.length));
     // "**a" takes 200 ms where this was set, twice what half of it takes, and every other sign under 50.
     assert.ok(inTime(500, () => [html(text), html(text, { rtl: true })]), sign);
@@ -103,10 +103,24 @@ const MEASURED = ["128 GB", "65 W", "5 km", "3,400 mAh", "3.5 kg", "72 x 58 x 31
   "42 m\u00b2", "89 EUR", "6.7 in", "65 W USB-C", "2:30 h", "1:45:30 h", "12 000 km", "12\u00a0000 km", "12\u202f000 mAh", "1 200 000 km", "1\u2019200 g",
   "12 000\u201315 000 km", "10:30-12:30 h", "16:9 px", "1:1000 m", "5 \u00b5m", "5 \u03bcm", "5 \u03a9", "10 k\u03a9"];
 
+const VALUES = ["USB: 3.2", "Wi-Fi: 6E", "LCD: 5.5 mm", "LCD: 5,5 mm", "LCD: 80%", "Marlow: 10 \u20ac", "Marlow: 12:30", "Nord: -5 \u00b0C"];
+
 test("a name in Latin letters is one piece among words from the right, with the signs in it", () => {
   for (const name of NAMES)
     assert.equal(words(`\u0635\u0648\u0631 ${name}\u060c \u062b\u0645`, { rtl: true }),
       `\u0635\u0648\u0631 <bdi dir="ltr">${escapeHtml(name)}</bdi>\u060c \u062b\u0645`);
+  // A word of its own before a name, as "Photo: Can" has it, stays before it.
+  for (const line of ["Photo: Can Yılmaz", "USB: Type-C", "Marlow & Reed: Nord"])
+    assert.equal(words(`\u0635\u0648\u0631 ${line}`, { rtl: true }), `\u0635\u0648\u0631 <bdi dir="ltr">${escapeHtml(line)}</bdi>`);
+  assert.equal(words("Marlow: \u062b\u0645", { rtl: true }), '<bdi dir="ltr">Marlow</bdi>: \u062b\u0645');
+  // So does one before a number, up to the comma, but where a word of the page's writing stands behind that.
+  const said = (text) => words(text, { rtl: true }).replace(/\u00a0/g, " ");
+  for (const line of VALUES) assert.equal(said(`${line}, \u062b\u0645`), `<bdi dir="ltr">${line}</bdi>, \u062b\u0645`);
+  assert.equal(said("LCD: 5.5 mm \u062b\u0645"), '<bdi dir="ltr">LCD: 5.5 mm</bdi> \u062b\u0645');
+  assert.equal(said("USB: 3.2."), '<bdi dir="ltr">USB: 3.2</bdi>.');
+  assert.equal(said("USB: 3 \u0645\u062a\u0631"), '<bdi dir="ltr">USB</bdi>: 3 \u0645\u062a\u0631');
+  assert.equal(html("https://manara.example/a?b=1&c=2", { rtl: true }),
+    '<a href="https://manara.example/a?b=1&amp;c=2"><bdi dir="ltr">https://manara.example/a?b=1&amp;c=2</bdi></a>');
   assert.equal(words("Lind, Moor", { rtl: true }), '<bdi dir="ltr">Lind</bdi>, <bdi dir="ltr">Moor</bdi>');
   assert.equal(words("Marlow & \u062b\u0645", { rtl: true }), '<bdi dir="ltr">Marlow</bdi> &amp; \u062b\u0645');
 });
@@ -138,7 +152,7 @@ test("its letters are drawn in their order, from the left", { skip: WITHOUT_CHRO
   const { studio } = require(path.join(LIB, "chrome"));
   const browser = await studio();
   try {
-    const all = [...NAMES, ...MEASURED];
+    const all = [...NAMES, ...MEASURED, "Photo: Can Yılmaz", "USB: Type-C", "LCD: 5.5 mm", "Wi-Fi: 6E"];
     const lines = all.map((name) =>
       `<p>${words(`\u0635\u0648\u0631 \u0645\u0646 ${name} \u0641\u064a \u062f\u0628\u064a`, { rtl: true })}</p>`);
     const page = await browser.openPage(`<!doctype html><html lang="ar" dir="rtl"><body>${lines.join("")}</body></html>`, { width: 900,

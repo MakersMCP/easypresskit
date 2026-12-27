@@ -130,4 +130,16 @@ function woff2(font) {
   return out;
 }
 
-module.exports = { TTF, BUYER, NAMES, tables, fontOf, names, bought, woff, woff2 };
+// The same font by another name with every letter drawn as nothing, its box for a letter it has not
+// too, and with this one sign alone where one is given.
+function blank(family, sign = "") {
+  const more = sign
+    ? [["cmap", Buffer.from([0, 0, 0, 1, 0, 3, 0, 10, 0, 0, 0, 12, 0, 12, 0, 0, 0, 0, 0, 28, 0, 0, 0, 0, 0, 0, 0, 1,
+        ...[0, 1].flatMap(() => [0, 0, sign.charCodeAt(0) >> 8, sign.charCodeAt(0) & 255]), 0, 0, 0, 1])]]
+    : [];
+  const other = new Map([["name", names([[1, family], [2, "Regular"], [4, family], [6, family]])], ...more]);
+  return fontOf(tables(TTF).map(({ tag, sum, body }) =>
+    ({ tag, sum, body: other.get(tag) || (tag === "loca" ? Buffer.alloc(body.length) : body) })));
+}
+
+module.exports = { blank, TTF, BUYER, NAMES, tables, fontOf, names, bought, woff, woff2 };

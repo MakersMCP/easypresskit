@@ -449,9 +449,17 @@ function homeLink(page, address) {
 }
 
 // The reader and the rules, as check.js has them run in one thread that is ended at its
-// time.
-function readAndJudge(html, base, { now }) {
-  const page = readPage(html, base);
+// time. A page with a field for a password is read once more with its style sheets, as they may
+// hide the field: `texts` has those it names by their addresses. One that names some is given with
+// the field until they were fetched, as one of them may show what a <style> hides. `page.sheets`
+// is the addresses alone.
+function readAndJudge(html, base, { now, texts = null }) {
+  const read = readPage(html, base);
+  const named = read.sheets.map(({ href }) => href).filter(Boolean);
+  const isWhole = read.password && read.sheets.length > 0 && (texts || !named.length);
+  const sheets = read.sheets.map(({ href, text, media }) => ({ media, text: href ? (texts || {})[href] || "" : text }));
+  const page = isWhole ? readPage(html, base, { sheets }) : read;
+  page.sheets = named;
   // Before a rule takes "word@files.example" for a mail address, and for page.md too.
   const shown = [...page.pictures, ...page.media].flatMap(({ src, set }) => [src, set]);
   const logins = loginsOf([...page.links.map(({ href }) => href), ...shown]);
