@@ -4,9 +4,10 @@
 // a little wrong, and of those in the words of a page.
 
 const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const test = require("node:test");
-const { LIB, withParams } = require("./helpers");
+const { dir, CLI, LIB, withParams } = require("./helpers");
 const { withoutKeys, loginsOut, keysOut, pathOf, nameIn } = require(path.join(LIB, "keys"));
 
 const UNSEEN = "\u200b";
@@ -50,6 +51,20 @@ test("a refusal of the program quotes no key, for a check, the page and both tex
         assert.equal(run.status, 2, run.stderr);
         assert.doesNotMatch(run.stderr + run.stdout, /PLAN|TED/, JSON.stringify(call));
       }
+  }
+});
+
+test("a file or a folder of a call is quoted without the password of an address given for it, also where Windows looks for its host", () => {
+  const press = ["# Lanternfish One\n\nA light.\n\n## Facts\n\n- Price: 89 euros\n", "--lang", "en"];
+  for (const typed of ["//ada:PLANTED@files.example/x", "\\\\ada:PLANTED@files.example\\x", "//ada:PLAN/TED@files.example/x"]) {
+    const calls = [["--check", typed], ["--check", __dirname, "--out", typed], [typed, "b.md"], [`--file=${typed}`],
+      ...["--brand", "--fonts", "--before", "--files", "--out"].map((name) => [...press, name, typed])];
+    for (const argv of calls) for (const SHARE_ANSWERS of ["UNKNOWN", "EPERM"]) {
+      const args = ["--require", path.join(__dirname, "fixtures", "no-share.js"), CLI, ...argv, "--json"];
+      const run = spawnSync(process.execPath, args, { cwd: dir, encoding: "utf8", timeout: 120000, env: { ...process.env, SHARE_ANSWERS } });
+      assert.equal(run.status, 2, run.stderr);
+      assert.doesNotMatch(run.stderr + run.stdout, /PLAN|TED/, argv.join(" "));
+    }
   }
 });
 

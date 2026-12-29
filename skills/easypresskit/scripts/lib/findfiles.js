@@ -14,6 +14,7 @@ const path = require("node:path");
 const { readBytes, readHead, digest, named } = require("./files");
 const { ofFile, keepGiven } = require("./given");
 const { fault, note } = require("./faults");
+const { withoutKeys } = require("./keys");
 const { read, kindOf } = require("./meta");
 const { grouped, shown } = require("./text");
 
@@ -297,7 +298,7 @@ function findFiles(press, { base, files, brand, before, names }) {
     const said = { file: names.press, ref, called: place.called, path: place.path, at, caption, credit: credit || "" };
     return { ...said, ...facts, ...known, ...more };
   };
-  for (const given of files) if (!fs.existsSync(given)) faults.push(fault(`files: there is nothing at ${named(given)}`));
+  for (const given of files) if (!fs.existsSync(given)) faults.push(fault(`files: there is nothing at ${named(withoutKeys(given))}`));
 
   const people = press.people.flatMap(({ portrait }, person) => (portrait ? [{ ...portrait, person }] : []));
   const pictures = [...press.pictures.map((one) => ({ ...one, person: null })), ...people]

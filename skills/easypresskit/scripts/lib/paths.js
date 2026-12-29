@@ -66,6 +66,9 @@ const tooLong = (label, value, bound) => (bytes(value) > bound.most ? pastBound(
 // A name like https://example.com/press.md. Making a kit loads nothing, so an address
 // given where it reads a file is refused with what to do.
 const ADDRESS = /^[a-z][a-z0-9+.-]*:\/\//i;
+// One without its scheme, as //ada:word@example.com/x: a folder made of it would have the
+// password in its name.
+const WITH_LOGIN = /^[\\/]{2}[^\\/]*:.*@/;
 const INSTEAD = {
   brand: "make a brand folder from that site with easybrandkit first",
   fonts: "make a font folder from that site with easyfontkit first",
@@ -76,7 +79,7 @@ function refusal(label, value, bound) {
   const early = tooLong(label, value, bound);
   if (early) return early;
   if (String(value).includes("\0")) return `${label} holds a NUL character, which no file's name has`;
-  if (bound.makes && ADDRESS.test(value))
+  if (bound.makes && (ADDRESS.test(value) || WITH_LOGIN.test(value)))
     return `${label} takes a folder of this computer, as nothing is put online here, not ${quotedValue(label, value)}`;
   if (ADDRESS.test(value)) {
     const instead = INSTEAD[label] || "download it and give its path";

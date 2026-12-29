@@ -23,7 +23,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { ofFile, homeOf, forgetGiven } = require("./given");
-const { stillGiven, digest, named } = require("./files");
+const { stillGiven, digest, named, lookOrNull } = require("./files");
 const { refusal } = require("./faults");
 const { holdWay } = require("./links");
 const { WORK_NAME, NAME_MOST } = require("./paths");
@@ -41,15 +41,8 @@ const FOLDERS = WEB.flatMap((web) => ["", "/fonts", "/film", "/logos", "/picture
 
 // ─── which folder ─────────────────────────────────────────────────────────
 
-// The name itself and no link followed, or null; below a file nothing is there.
-function lookAt(at) {
-  try {
-    return fs.lstatSync(at, { throwIfNoEntry: false }) || null;
-  } catch (err) {
-    if (err.code === "ENOTDIR") return null;
-    throw err;
-  }
-}
+// The name itself and no link followed, or null.
+const lookAt = (at) => lookOrNull("lstatSync", at);
 const exists = (at) => lookAt(at) !== null;
 
 // The next free folder beside `given`, named as `given` names it: kit-2 for kit, and

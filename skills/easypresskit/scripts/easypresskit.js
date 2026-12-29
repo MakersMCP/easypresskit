@@ -158,7 +158,7 @@ function readArgv(argv) {
       if (name === arg) i++;
       const key = name.slice(2);
       r.raw.set(key, LISTS.has(key) ? [...(r.raw.get(key) || []), value] : value);
-    } else if (arg.startsWith("-") && arg.length > 1) r.wrong.push(UNKNOWN + cut(arg));
+    } else if (arg.startsWith("-") && arg.length > 1) r.wrong.push(UNKNOWN + cut(name));
     else r.press.push(arg);
   }
   return r;
@@ -238,7 +238,7 @@ function buildMake(r, call, faults) {
   const inParams = '{"press": "press.md", "brand": "easybrandkit-acme"}';
   const example = r.from === "params" ? inParams : "easypresskit press.md --brand easybrandkit-acme";
   if (r.press.length > 1) {
-    const given = r.press.slice(0, 3).map((each) => shown(cut(each, 40)));
+    const given = r.press.slice(0, 3).map((each) => shown(cut(withoutKeys(each), 40)));
     faults.push(fault(`Give one press.md, and ${r.press.length} were given: ${given.join(", ")}; put all into one file, or quote a text`));
   } else if (!r.press.length && !r.wrong.length) {
     faults.push(fault(`Give press.md, a file or the text itself, or "check" with the address of a page, for example: ${example}`));
@@ -523,7 +523,8 @@ async function draw(job) {
 // ─── a check ──────────────────────────────────────────────────────────────
 
 function refuseNoFolder(given) {
-  const there = fs.lstatSync(path.resolve(given), { throwIfNoEntry: false });
+  const { lookOrNull } = require("./lib/files");
+  const there = lookOrNull("lstatSync", path.resolve(given));
   if (there && there.isDirectory()) return;
   const why = there && there.isSymbolicLink() ? "is a link, which is not followed; give the folder it leads to" :
     there ? "is no folder; give the folder the page lies in" : "is no folder here; an address begins with https://";

@@ -12,12 +12,26 @@ const fs = require("node:fs");
 const { ofFile, keepGiven, changedGiven } = require("./given");
 const { notFile } = require("./errors");
 const { refusal } = require("./faults");
+const { withoutKeys } = require("./keys");
 const { why, cut } = require("./params");
 const { shown } = require("./text");
 
 // The name of a file or a folder as a message has it: on one line, with no
 // character that hides, and no longer than a person reads.
 const named = (file) => shown(cut(file, 200));
+
+// What stands at a path, as lstatSync or statSync tells it, or null: nothing does below a
+// file, nor on a share that Windows cannot reach, for which it answers UNKNOWN. A folder on
+// the way that this user may not look into is told as that.
+function lookOrNull(look, at) {
+  try {
+    return fs[look](at, { throwIfNoEntry: false }) || null;
+  } catch (err) {
+    if (err.code === "ENOTDIR" || err.code === "UNKNOWN") return null;
+    if (err.code === "EACCES" || err.code === "EPERM") throw refusal(`Cannot look at ${named(withoutKeys(at))}: ${why(err)}`);
+    throw err;
+  }
+}
 
 const cannotRead = (file, words, code) => Object.assign(refusal(`Cannot read ${named(file)}: ${words}`), { code });
 
@@ -281,4 +295,4 @@ function jsonProblem(err, text) {
   return ` at line ${line}, column ${column}: ${why}`;
 }
 
-module.exports = { named, readBytes, readHead, readText, readJson, digest, stillGiven, sizeText, jsonShape };
+module.exports = { named, lookOrNull, readBytes, readHead, readText, readJson, digest, stillGiven, sizeText, jsonShape };

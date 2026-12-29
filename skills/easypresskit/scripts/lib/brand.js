@@ -6,10 +6,9 @@
 // taken in another form than the kits write, a logo is taken only by a plain name beside
 // brand.json, and nothing is opened because a text in it names it.
 
-const fs = require("node:fs");
 const path = require("node:path");
 const { parse, rgb, contrast, luminance, mix, ratio, READS } = require("./color");
-const { named, readHead, readJson, readText } = require("./files");
+const { named, lookOrNull, readHead, readJson, readText } = require("./files");
 const { fault, note } = require("./faults");
 const { familyOf, factOf, object, own, listOf } = require("./fontscss");
 const { withoutKeys } = require("./keys");
@@ -74,12 +73,12 @@ function themeOf({ ground = "", ink = "", mark = "" } = {}) {
 
 // ─── the two files ────────────────────────────────────────────────────────
 
-const isThere = (file) => Boolean(fs.lstatSync(file, { throwIfNoEntry: false }));
+const isThere = (file) => lookOrNull("lstatSync", file) !== null;
 
 // The folder of a brand and which of its two files are there, or { fault }. Either file
 // stands for its folder. A run of easybrandkit with a list of steps leaves the kit in brand/.
 function filesOf(given) {
-  const stat = fs.statSync(given, { throwIfNoEntry: false });
+  const stat = lookOrNull("statSync", given);
   if (!stat) return { fault: `There is no brand folder ${named(withoutKeys(given))}; give the folder easybrandkit made` };
   if (!stat.isDirectory() && !NAMES.includes(path.basename(given)))
     return { fault: `${named(given)} is neither a brand folder nor its brand.json; give the folder easybrandkit made` };
