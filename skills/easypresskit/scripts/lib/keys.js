@@ -18,33 +18,36 @@ const ASKED = /%(?:25){0,9}3f/i;
 // How an address begins, also one with a slash too few, quotes or an unseen character in front.
 // A scheme has two letters at least, as "C:/" is a disk.
 const OPENING = /^[^\p{L}\p{N}/]{0,20}(?:[a-z][a-z0-9+.-]{1,30}:\/{1,9}|\/\/)/iu;
-const DISK = /^[a-z]:[\\/]/i;
+// The disk a path begins with, "C:\", in Windows' long form with "\\?\" before it.
+const diskOf = (text) => /^(?:(?:[\\/]{2})?[?.][\\/])?[a-z]:[\\/]/i.exec(text.slice(0, 7))?.[0] ?? "";
 const LOGIN_MOST = 4_096;
 
 // How long the login is that `rest` begins with, its "@" too. One that is only a little wrong
-// is still one, so whatever has a ":" and stands before the last "@" counts; behind an opening
-// a user name alone does.
+// is still one, so whatever has a ":" and stands before the last "@" counts, behind a "//" alone
+// one in its first name; behind an opening a user name alone does.
 function loginIn(rest, opening) {
   const head = rest.slice(0, LOGIN_MOST);
   const last = head.lastIndexOf("@");
   const before = head.slice(0, Math.max(0, last));
-  if (before.includes(":") && !DISK.test(rest) && (opening || !/\s/.test(before))) return last + 1;
+  const meant = opening === "//" ? /^[^\\/]*:/.test(before) : opening || !/\s/.test(before);
+  if (before.includes(":") && !diskOf(rest) && meant) return last + 1;
   const end = head.search(/[/?#]/);
   return opening ? (end < 0 ? head : head.slice(0, end)).lastIndexOf("@") + 1 : 0;
 }
 
 // An address somebody typed as a refusal quotes it, whether it can be read as one or not. A value
 // without a scheme may be a folder, whose name may hold a "#": `isAddress` says that it is meant
-// as an address all the same. It is asked of any value, also one of 60 MB, over which no pattern
-// goes.
-function withoutKeys(value, { isAddress = false } = {}) {
+// as an address all the same, `isFile` as a file, whose name may hold a "?" too. It is asked of
+// any value, also one of 60 MB, over which no pattern goes.
+function withoutKeys(value, { isAddress = false, isFile = false } = {}) {
   const text = String(value).trim();
   const [opening = ""] = OPENING.exec(text.slice(0, 1000)) || [];
   let rest = text.slice(opening.length);
   const login = loginIn(rest, opening);
   if (login) rest = `...@${rest.slice(login)}`;
-  const marks = (opening || isAddress ? ["?", "#"] : ["?"])
-    .map((mark) => rest.indexOf(mark))
+  const named = diskOf(rest).length;
+  const marks = (opening || isAddress ? ["?", "#"] : isFile ? [] : ["?"])
+    .map((mark) => rest.indexOf(mark, named))
     .filter((at) => at >= 0 && at < rest.length - 1);
   return opening + (marks.length ? `${rest.slice(0, Math.min(...marks) + 1)}...` : rest);
 }

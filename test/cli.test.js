@@ -79,6 +79,7 @@ test("a folder this user may not look into is told in the kit's words, whichever
       [{ check: "shut/kit" }, "shut/kit"],
       [making({ brand: "shut/brand" }), "shut/brand"],
       [making({ fonts: "shut/fonts" }), "shut/fonts"],
+      [making({ fonts: "shut" }), "shut/fonts.css"],
       [making({ out: "shut/new" }), "shut/new"],
     ]) {
       const r = withParams(params);

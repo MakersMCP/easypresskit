@@ -27,7 +27,16 @@ test("an address somebody typed is quoted without its keys, also where it is a l
 
 test("the name of a file or a folder is quoted as it is", () => {
   for (const name of ["press.md", "work/C# tools/press.md", "/srv/ada@home/press.md", "C:\\Users\\ada@home\\press.md", "C:/ada@home/press.md",
-    "Talk 10:30 @ the bench.md", "https:", "what?"]) assert.equal(withoutKeys(name), name);
+    "Talk 10:30 @ the bench.md", "https:", "what?", "//server/share/notes: draft @ home", "\\\\?\\C:\\Users\\ada@home\\photos", "//?/C:/Users/ada@home/photos"]) {
+    assert.equal(withoutKeys(name), name);
+    assert.equal(withoutKeys(name, { isFile: true }), name);
+  }
+  assert.equal(withoutKeys("What next? draft.md", { isFile: true }), "What next? draft.md");
+  assert.equal(withoutKeys("https://files.example/x?k=PLANTED", { isFile: true }), "https://files.example/x?...");
+  const run = spawnSync(process.execPath, [CLI, "What next? draft.md", "b.md", "--json"], { cwd: dir, encoding: "utf8", timeout: 120000 });
+  assert.match(run.stdout + run.stderr, /What next\? draft\.md, b\.md/);
+  const none = withParams({ press: "# Lanternfish One\n\nA light.\n\n## Facts\n\n- Price: 89 euros\n", lang: "en", files: ["Q3? final"] });
+  assert.match(none.stderr, /files: there is nothing at Q3\? final/);
 });
 
 test("a value of 60 MB is read once and no more", () => {

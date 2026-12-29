@@ -59,11 +59,12 @@ const all = (text, pattern) => [...text.matchAll(pattern)].map(([, value]) => Nu
 // The words are as they are copied out, with a line break wherever a line or a piece of one
 // begins anew, and in one form (NFKC), as fonts have several for a letter: a piece can begin
 // inside a word, so who looks for words takes the spaces out of both sides first. Words that
-// run from the right stand piece by piece in the order of the page, each piece as it is read.
-function pagesOf(pdf) {
+// run from the right stand piece by piece in the order of the page, each piece as it is read;
+// `turned` gives them as many programs copy them, which turn the letters of one sign round too.
+function pagesOf(pdf, { turned = false } = {}) {
   const objects = objectsOf(pdf);
   if (!objects) return null;
-  const file = { pdf, objects, fonts: new Map() };
+  const file = { pdf, objects, fonts: new Map(), turned };
   const pages = [];
   const seen = new Set();
   const walk = (number) => {
@@ -124,7 +125,10 @@ function wordsIn(file, drawing, names, depth) {
     const piece = open.pop();
     if (piece.stands !== undefined) put(piece.stands);
     // One sign can stand for several letters, as a lam with its alef, and has them in their order.
-    else if (piece.reversed) put(piece.words.filter((word) => word !== "\n").reverse().join(""));
+    else if (piece.reversed) {
+      const signs = piece.words.filter((word) => word !== "\n").reverse();
+      put(signs.map((sign) => (file.turned ? [...sign].reverse().join("") : sign)).join(""));
+    }
     else open[open.length - 1].words.push(...piece.words);
   };
   for (const [, chosen, letters, list, actual, text, reversed, mark, other] of drawing.matchAll(WORDS_OF)) {

@@ -120,7 +120,8 @@ const LEFT = /easypresskit\.invalid|\(file:|Chrom(?:e|ium)|Skia|\(D:\d{9,}/;
 
 // `about` is { pages, paper, words, line, foot, rtl }, `foot` the words at the foot of each page
 // beside its number, where there are several. `lost` are lines that do not come out whole
-// when they are copied, told and no fault in Arabic, where the font decides it.
+// when they are copied, told and no fault in Arabic, where the font and the program that
+// copies decide it.
 function checkPdf(pdf, { pages: wanted, paper, words, line = "", foot = "", rtl = false }) {
   const pages = pagesOf(pdf);
   if (!pages) return { faults: ["it cannot be read back"], lost: [] };
@@ -130,7 +131,7 @@ function checkPdf(pdf, { pages: wanted, paper, words, line = "", foot = "", rtl 
   if (pages.some((one) => Math.abs(one.width - width) > 1.5 || Math.abs(one.height - height) > 1.5))
     faults.push("its paper has another size");
   if (line && !pages.some((one) => holdsLine(one.words, line, rtl))) faults.push("it lacks the line of the embargo");
-  const lost = notIn(pages, words, foot);
+  const lost = notIn(rtl ? pagesOf(pdf, { turned: true }) : pages, words, foot);
   if (!rtl) faults.push(...lost.slice(0, MOST).map((one) => `it lacks the words "${short(one, 60)}"`));
   return { faults: [...faults, ...leftIn(pdf)], lost: rtl ? lost : [] };
 }

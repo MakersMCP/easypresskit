@@ -193,6 +193,8 @@ test("a sign of several letters keeps them in their order where the words are dr
     stream(LETTERS),
   ]);
   assert.deepEqual(words(file)[0].words.split("\n"), ["offices", "offices", "offices"]);
+  // As many programs copy it: the letters of the one sign the other way round.
+  assert.deepEqual(pagesOf(Buffer.from(file, "latin1"), { turned: true })[0].words.split("\n"), ["ofifces", "ofifces", "ofifces"]);
 });
 
 test("a PDF that is written another way tells no words, and none is an error", () => {

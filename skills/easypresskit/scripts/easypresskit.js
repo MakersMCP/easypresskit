@@ -238,7 +238,7 @@ function buildMake(r, call, faults) {
   const inParams = '{"press": "press.md", "brand": "easybrandkit-acme"}';
   const example = r.from === "params" ? inParams : "easypresskit press.md --brand easybrandkit-acme";
   if (r.press.length > 1) {
-    const given = r.press.slice(0, 3).map((each) => shown(cut(withoutKeys(each), 40)));
+    const given = r.press.slice(0, 3).map((each) => shown(cut(withoutKeys(each, { isFile: true }), 40)));
     faults.push(fault(`Give one press.md, and ${r.press.length} were given: ${given.join(", ")}; put all into one file, or quote a text`));
   } else if (!r.press.length && !r.wrong.length) {
     faults.push(fault(`Give press.md, a file or the text itself, or "check" with the address of a page, for example: ${example}`));
