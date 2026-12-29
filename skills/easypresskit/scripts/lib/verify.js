@@ -138,15 +138,14 @@ function checkPdf(pdf, { pages: wanted, paper, words, line = "", foot = "", rtl 
 // Without the dash too, which a PDF sets where a word is parted at a line's end.
 const bare = (text) => tight(text).replace(/[-\u00ad\u2010]/g, "");
 // Whether the words of a page hold a line. Those of Arabic come out of a PDF piece by piece and
-// in another order, the hour before its day, and a lam with its alef turned round, as the two are
-// one sign there: so each word and each number of the line is looked for by itself.
+// in another order, the hour before its day: so each word and each number of the line is looked
+// for by itself.
 const ARABIC_MARKS = /[\u064b-\u0655\u0670]/g;
 function holdsLine(words, line, rtl) {
   if (!rtl) return bare(words).includes(bare(line));
   const [page, asked] = [words, line].map((text) => text.normalize("NFKC").replace(ARABIC_MARKS, ""));
   const there = page.replace(/\s+/g, "");
-  const eitherWay = (part) => new RegExp(part.replace(/\u0644([\u0627\u0623\u0625\u0622])/g, "(?:\u0644$1|$1\u0644)"), "u");
-  return (asked.match(/\p{N}+|\p{L}+/gu) || []).every((part) => eitherWay(part).test(there));
+  return (asked.match(/\p{N}+|\p{L}+/gu) || []).every((part) => there.includes(part));
 }
 
 // The lines that do not come out. One that runs over two pages goes on where the first ended,

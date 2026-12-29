@@ -123,13 +123,14 @@ function wordsIn(file, drawing, names, depth) {
     if (open.length === 1) return;
     const piece = open.pop();
     if (piece.stands !== undefined) put(piece.stands);
-    else if (piece.reversed) put([...piece.words.join("").replace(/\n/g, "")].reverse().join(""));
+    // One sign can stand for several letters, as a lam with its alef, and has them in their order.
+    else if (piece.reversed) put(piece.words.filter((word) => word !== "\n").reverse().join(""));
     else open[open.length - 1].words.push(...piece.words);
   };
   for (const [, chosen, letters, list, actual, text, reversed, mark, other] of drawing.matchAll(WORDS_OF)) {
     if (chosen) font = names.Font.has(chosen) ? fontOf(file, names.Font.get(chosen)) : null;
-    else if (letters !== undefined) put(lettersOf(font, letters));
-    else if (list !== undefined) put([...list.matchAll(new RegExp(HEX, "g"))].map(([, each]) => lettersOf(font, each)).join(""));
+    else if (letters !== undefined) lettersOf(font, letters).forEach(put);
+    else if (list !== undefined) for (const [, each] of list.matchAll(new RegExp(HEX, "g"))) lettersOf(font, each).forEach(put);
     else if (actual !== undefined) open.push({ words: [], stands: textIn(Buffer.from(actual.replace(/\s/g, ""), "hex")) });
     else if (text !== undefined) open.push({ words: [], stands: textIn(Buffer.from(plainOf(text), "latin1")) });
     else if (reversed) open.push({ words: [], reversed: true });
@@ -187,12 +188,12 @@ function addRange(letters, [first, last, stands], words) {
   }
 }
 
-// The words of a run of codes. One the table lacks is the sign for a letter nobody knows, so
-// that words which come out in pieces are seen.
+// The words of a run of codes, one for each code. One the table lacks is the sign for a letter
+// nobody knows, so that words which come out in pieces are seen.
 function lettersOf(font, hex) {
-  if (!font) return "\ufffd";
+  if (!font) return ["\ufffd"];
   const codes = hex.replace(/\s/g, "").match(new RegExp(`[\\da-f]{${font.size * 2}}`, "gi")) || [];
-  return codes.map((code) => font.letters.get(parseInt(code, 16)) ?? "\ufffd").join("");
+  return codes.map((code) => font.letters.get(parseInt(code, 16)) ?? "\ufffd");
 }
 
 // What an object's stream holds, unpacked, or null.

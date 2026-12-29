@@ -176,6 +176,25 @@ test(
   },
 );
 
+test("a sign of several letters keeps them in their order where the words are drawn from their last letter", () => {
+  const beside = "/Span<</ActualText <FEFF00660069>>> BDC <0999> Tj EMC";
+  const drawing = [
+    `${code("sec")} Tj <0100> Tj ${code("fo")} Tj`,
+    `[${code("sec")} -20 <0100> ${code("fo")}] TJ`,
+    `${code("sec")} Tj ${beside} ${code("fo")} Tj`,
+  ].map((drawn) => `BT /F1 9 Tf /ReversedChars BMC ${drawn} EMC ET`);
+  const file = pdfOf([
+    FACTS,
+    CATALOG,
+    "<</Type /Pages\n/Kids [4 0 R]>>",
+    page(5, undefined, "/Resources <</Font <</F1 6 0 R>>>>\n"),
+    stream(drawing.join("\n")),
+    "<</Type /Font\n/ToUnicode 7 0 R>>",
+    stream(LETTERS),
+  ]);
+  assert.deepEqual(words(file)[0].words.split("\n"), ["offices", "offices", "offices"]);
+});
+
 test("a PDF that is written another way tells no words, and none is an error", () => {
   const pages = (kid, ...more) => pdfOf([FACTS, CATALOG, `<</Type /Pages\n/Kids [${kid}]>>`, ...more]);
   const others = [
