@@ -109,6 +109,18 @@ copilot plugin marketplace add MakersMCP/easypresskit
 copilot plugin install easypresskit@easypresskit
 ```
 
+In Pi it is one package:
+
+```bash
+pi install npm:easypresskit
+```
+
+In DeepSeek Harness it is a plugin of a profile, here of `web`:
+
+```bash
+dsh plugin --profile web add easypresskit
+```
+
 Then ask as usual:
 
 > Make a press kit for our launch, the photos are in this folder

@@ -16,6 +16,7 @@
   "main": "skills/easypresskit/scripts/easypresskit.js",
   "files": [
     "skills",
+    "cordis.patch.yml",
     "README.md",
     "LICENSE"
   ],
@@ -33,8 +34,24 @@
     "fact-sheet",
     "marketing",
     "agent-skills",
+    "skills",
     "claude-code",
     "codex",
-    "cursor"
-  ]
+    "cursor",
+    "pi-package",
+    "tanstack-intent",
+    "dsh-plugin",
+    "deepseek-harness"
+  ],
+  "pi": {
+    "skills": [
+      "./skills"
+    ],
+    "image": "https://raw.githubusercontent.com/MakersMCP/easypresskit/main/.github/assets/kit.jpg"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
 }
