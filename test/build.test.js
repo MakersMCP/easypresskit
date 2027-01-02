@@ -58,6 +58,7 @@ test(
       [["a.md", "b.md"], "Give one press.md, and 2 were given: a.md, b.md; put all into one file, or quote a text"],
       [["--press", "a.md"], "Unknown option: --press; Give one press.md, "],
       [["a.md", "-x"], "Unknown option: -x"],
+      [["a.md", "-wat=//ada:word@files.example/x"], "Unknown option: -wat"],
     ])
       assert.ok(refused(() => parse(argv)).startsWith(expected.split("; Give")[0]), `${argv}: ${refused(() => parse(argv))}`);
     // Help and version ask nothing more of the call.

@@ -158,7 +158,7 @@ function readArgv(argv) {
       if (name === arg) i++;
       const key = name.slice(2);
       r.raw.set(key, LISTS.has(key) ? [...(r.raw.get(key) || []), value] : value);
-    } else if (arg.startsWith("-") && arg.length > 1) r.wrong.push(UNKNOWN + cut(name));
+    } else if (arg.startsWith("-") && arg.length > 1) r.wrong.push(UNKNOWN + cut(eq > 0 ? arg.slice(0, eq) : arg));
     else r.press.push(arg);
   }
   return r;
